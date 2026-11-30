@@ -46,6 +46,7 @@ class MainActivity : androidx.fragment.app.FragmentActivity() {
         locked = lock.enabled && (savedInstanceState?.getBoolean(STATE_UNLOCKED) != true || (backgroundedAt != 0L && lock.shouldLock(backgroundedAt, System.currentTimeMillis())))
         pendingTxnId = intent?.getLongExtra(EXTRA_TXN_ID, -1L)?.takeIf { it > 0 }
         if (intent?.getBooleanExtra(EXTRA_OPEN_BILLS, false) == true) vm.openBills.value = true
+        if (intent?.getBooleanExtra(EXTRA_OPEN_QUICK_ADD, false) == true) vm.openQuickAdd.value = true
         setContent {
             val settings by vm.settings.collectAsStateWithLifecycle()
             MasarifiTheme(settings.theme) {
@@ -106,6 +107,7 @@ class MainActivity : androidx.fragment.app.FragmentActivity() {
         super.onNewIntent(intent)
         pendingTxnId = intent.getLongExtra(EXTRA_TXN_ID, -1L).takeIf { it > 0 }
         if (intent.getBooleanExtra(EXTRA_OPEN_BILLS, false)) vm.openBills.value = true
+        if (intent.getBooleanExtra(EXTRA_OPEN_QUICK_ADD, false)) vm.openQuickAdd.value = true
     }
 
     @Composable
@@ -124,6 +126,7 @@ class MainActivity : androidx.fragment.app.FragmentActivity() {
     companion object {
         const val EXTRA_TXN_ID = "txn_id"
         const val EXTRA_OPEN_BILLS = "open_bills"
+        const val EXTRA_OPEN_QUICK_ADD = "open_quick_add"
         private const val STATE_UNLOCKED = "lock_unlocked"
         private const val STATE_BG_AT = "lock_bg_at"
         /** Fingerprint / face, or the phone's own screen lock (PIN / pattern) as the system fallback. */

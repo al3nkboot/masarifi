@@ -22,6 +22,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -46,6 +47,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.draw.clipToBounds
@@ -64,6 +66,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.midroid.masarifi.R
+import com.midroid.masarifi.analysis.SafeToSpend
 import com.midroid.masarifi.data.Account
 import com.midroid.masarifi.data.AppSettings
 import com.midroid.masarifi.data.Category
@@ -121,6 +124,8 @@ fun TransScreen(vm: AppViewModel, navigate: (Route) -> Unit, modifier: Modifier)
     val ym by vm.month.collectAsStateWithLifecycle()
     var tab by rememberSaveable { mutableIntStateOf(0) }
     var typeFilter by rememberSaveable { mutableStateOf<Int?>(null) }
+    var paydayDialog by rememberSaveable { mutableStateOf(false) }
+    val ctx = LocalContext.current
     val labels = rememberLabels(vm)
 
     val isYearTab = tab == 2
@@ -147,6 +152,9 @@ fun TransScreen(vm: AppViewModel, navigate: (Route) -> Unit, modifier: Modifier)
     val topGoal = remember(goals, contributions) {
         com.midroid.masarifi.data.GoalLogic.topGoal(goals, contributions)
     }
+    val bills by vm.bills.collectAsStateWithLifecycle()
+    val recurring by vm.recurring.collectAsStateWithLifecycle()
+    val safePlan = remember(accounts, all, bills, recurring, s) { vm.safeToSpendPlan() }
     androidx.compose.runtime.LaunchedEffect(all) { sel.retain(all.mapTo(HashSet()) { it.id }) }
     androidx.compose.runtime.LaunchedEffect(tab, ym) { sel.clear() }
     SelectionEffects(sel, vm)
@@ -264,6 +272,7 @@ fun TransScreen(vm: AppViewModel, navigate: (Route) -> Unit, modifier: Modifier)
                         ) {
                             Text(stringResource(R.string.tab_trans), style = MaterialTheme.typography.titleLarge, modifier = Modifier.padding(horizontal = Spacing.md))
                             Spacer(Modifier.weight(1f))
+                            IconButton(onClick = { vm.openQuickAdd.value = true }) { Icon(Icons.Filled.Add, stringResource(R.string.quick_add)) }
                             IconButton(onClick = { navigate(Route.Search) }) { Icon(Icons.Filled.Search, stringResource(R.string.search)) }
                         }
                     }
@@ -285,6 +294,7 @@ fun TransScreen(vm: AppViewModel, navigate: (Route) -> Unit, modifier: Modifier)
                             onGoals = { navigate(Route.Goals) },
                         )
                     }
+                    SafeToSpendCard(safePlan, s, onSetPayday = { paydayDialog = true })
                     SummaryRow(period.displayIncome, period.displayExpense, s)
                     if (tab == 0 || tab == 1) {
                         Row(
@@ -375,6 +385,17 @@ fun TransScreen(vm: AppViewModel, navigate: (Route) -> Unit, modifier: Modifier)
                     else -> NoteView(monthShown, labels, s, navigate, ym)
                 }
             }
+        }
+
+        if (paydayDialog) ChoiceDialog(
+            stringResource(R.string.payday_day),
+            listOf("0" to stringResource(R.string.payday_unset)) + (1..31).map { it.toString() to it.toString() },
+            s.paydayDay.toString(),
+            onDismiss = { paydayDialog = false },
+        ) { v ->
+            vm.updateSettings { it.copy(paydayDay = v.toInt()) }
+            com.midroid.masarifi.work.WorkScheduler.checkSoon(ctx)
+            com.midroid.masarifi.widget.BillsWidget.refresh(ctx)
         }
     }
 
@@ -704,6 +725,36 @@ fun HomeOverview(
                     Text(stringResource(R.string.goals), style = MaterialTheme.typography.labelSmall, color = c.muted, maxLines = 1)
                     Text("+ " + stringResource(R.string.goal_add), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary, maxLines = 1)
                 }
+            }
+        }
+    }
+}
+
+/** Compact safe-to-spend card: daily amount until payday, or a one-line CTA when payday is unset. */
+@Composable
+fun SafeToSpendCard(plan: SafeToSpend.Plan, s: AppSettings, onSetPayday: () -> Unit) {
+    val c = AppTheme.colors
+    Card(
+        Modifier.fillMaxWidth()
+            .padding(horizontal = Spacing.md, vertical = Spacing.xxs)
+            .let { if (plan.enabled) it else it.clickable(onClick = onSetPayday) }
+            .testTag("safe_to_spend"),
+        shape = MaterialTheme.shapes.medium,
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh),
+    ) {
+        Column(Modifier.padding(horizontal = Spacing.md, vertical = Spacing.sm)) {
+            Text(stringResource(R.string.safe_to_spend_today), style = MaterialTheme.typography.labelSmall, color = c.muted, maxLines = 1)
+            if (plan.enabled) {
+                Text(
+                    "\u200E" + Fmt.money(plan.daily, s), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold,
+                    color = if (plan.daily > 0) c.income else c.muted, maxLines = 1,
+                )
+                Text(stringResource(R.string.safe_to_spend_days_left, plan.daysLeft), style = MaterialTheme.typography.labelSmall, color = c.muted, maxLines = 1)
+            } else {
+                Text(
+                    stringResource(R.string.safe_to_spend_set_payday), style = MaterialTheme.typography.labelLarge,
+                    color = MaterialTheme.colorScheme.primary, maxLines = 1,
+                )
             }
         }
     }

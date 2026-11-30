@@ -78,10 +78,35 @@ class DailyCheckWorker(context: Context, params: WorkerParameters) : CoroutineWo
                 )
             }
         }
+        runCatching { refreshSafeToSpendNotification(ctx) }
         return Result.success()
     }
 
     companion object {
         const val TAG_QUICK = "quick_check"
+
+        /** Posts / updates the optional pinned safe-to-spend line; cancels it when off or payday is unset. */
+        suspend fun refreshSafeToSpendNotification(ctx: Context) {
+            val app = ctx.app
+            val s = app.settings.current
+            if (!s.safeToSpendNotify || s.paydayDay < 1) {
+                Notifier.cancel(ctx, Notifier.ID_SAFE)
+                return
+            }
+            val plan = app.repository.safeToSpendPlan()
+            if (!plan.enabled) {
+                Notifier.cancel(ctx, Notifier.ID_SAFE)
+                return
+            }
+            val res = LocalizedRes.of(ctx, s.arabic)
+            Notifier.showOngoing(
+                ctx, Notifier.CH_SAFE, Notifier.ID_SAFE,
+                res.getString(com.midroid.masarifi.R.string.safe_to_spend_today),
+                res.getString(
+                    com.midroid.masarifi.R.string.safe_to_spend_notify_text,
+                    Money.format(plan.daily, s.currencyInfo, s.arabic), plan.daysLeft,
+                ),
+            )
+        }
     }
 }

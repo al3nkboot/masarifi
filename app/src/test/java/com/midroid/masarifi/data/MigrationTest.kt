@@ -5,6 +5,7 @@ import android.database.sqlite.SQLiteDatabase
 import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import com.midroid.masarifi.data.AppDatabase.Companion.configure
 import org.json.JSONObject
@@ -25,7 +26,7 @@ import java.io.File
 @Config(sdk = [35])
 class MigrationTest {
     /** Current schema version: every chain must end on it (was hard-coded 8 and went stale with 2.6.1's v9). */
-    private val LATEST = 12
+    private val LATEST = 13
     private val schemaDir = File("schemas/com.midroid.masarifi.data.AppDatabase")
 
     private fun createV1(file: File) = createFrom(file, 1)
@@ -473,6 +474,26 @@ class MigrationTest {
             assertTrue(txns.all { it.splitGroup == null })
             db.txnDao().update(txns.first().copy(splitGroup = "g1"))
             assertEquals("g1", db.txnDao().all().single { it.id == txns.first().id }.splitGroup)
+        } finally { db.close() }
+    }
+
+    @Test fun migrate12To13AddsShoppingListsAndKeepsRows() = runBlocking {
+        val ctx = ApplicationProvider.getApplicationContext<Context>()
+        val name = "migration-test-v12.db"
+        val file = ctx.getDatabasePath(name).apply { parentFile?.mkdirs(); delete() }
+        createFrom(file, 12)
+        val db = Room.databaseBuilder(ctx, AppDatabase::class.java, name).configure().allowMainThreadQueries().build()
+        try {
+            assertEquals(LATEST, db.openHelper.readableDatabase.version)
+            assertEquals(3, db.txnDao().all().size)
+            val tables = db.openHelper.readableDatabase.query("SELECT name FROM sqlite_master WHERE type = 'table'").use { c ->
+                buildList { while (c.moveToNext()) add(c.getString(0)) }
+            }
+            assertTrue(tables.containsAll(listOf("shopping_lists", "shopping_items")))
+            val listId = db.shoppingDao().insertList(ShoppingList(name = "Groceries"))
+            db.shoppingDao().insertItem(ShoppingItem(listId = listId, name = "Milk", price = 1500, checked = true))
+            assertEquals(1500L, ShoppingTotals.expense(db.shoppingDao().items(listId)))
+            assertEquals("Groceries", db.shoppingDao().observeLists().first().single().name)
         } finally { db.close() }
     }
 }

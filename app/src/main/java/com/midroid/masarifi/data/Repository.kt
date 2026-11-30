@@ -23,6 +23,7 @@ import com.midroid.masarifi.util.Money
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import java.time.Instant
+import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.ZoneId
 import java.time.temporal.ChronoUnit
@@ -46,6 +47,7 @@ class Repository(
     val repairDao = db.repairDao()
     val billDao = db.billDao()
     val warrantyDao = db.warrantyDao()
+    val shoppingDao = db.shoppingDao()
     /** Bills («الفواتير», 2.1.0). */
     val bills by lazy { com.midroid.masarifi.bills.BillRepository(this) }
 
@@ -61,6 +63,21 @@ class Repository(
     fun notifyBulkChange() = onExpensesChanged()
 
     val database: AppDatabase get() = db
+
+    /** Safe-to-spend plan from the database (used by the worker/widget; the UI uses its in-memory flows). */
+    suspend fun safeToSpendPlan(today: LocalDate = LocalDate.now(), now: Long = System.currentTimeMillis()): com.midroid.masarifi.analysis.SafeToSpend.Plan {
+        val s = settings.current
+        return com.midroid.masarifi.analysis.SafeToSpend.plan(
+            current = NetWorthCalc.compute(accountBalances(accountDao.all(), txnDao.all())).net,
+            rules = recurringDao.all(),
+            bills = billDao.all(),
+            plannedSavings = s.plannedSavings,
+            paydayDay = s.paydayDay,
+            today = today,
+            now = now,
+            advance = ::advance,
+        )
+    }
 
     suspend fun ensureDefaults() = initMutex.withLock {
         if (categoryDao.count() == 0) categoryDao.insertAll(Defaults.categories)

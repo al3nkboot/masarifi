@@ -46,6 +46,17 @@
     <string name="budget_alert_text">%1$s: صرفت %2$s من %3$s (%4$d%%)</string>
     <string name="budget_alerts">تنبيهات الميزانية</string>
     <string name="budget_alerts_sub" formatted="false">إشعار عند بلوغ 80% و100% من الميزانية</string>
+    <string name="payday_day">يوم الراتب في الشهر</string>
+    <string name="payday_day_sub">من 1 إلى 31 (اتركه غير محدد لتعطيل الميزة)</string>
+    <string name="payday_unset">غير محدد</string>
+    <string name="planned_savings">مدخرات مخططة</string>
+    <string name="planned_savings_sub">مبلغ يُحجز من المتاح كل شهر (فارغ = 0)</string>
+    <string name="safe_to_spend_today">تقدر تصرف اليوم</string>
+    <string name="safe_to_spend_set_payday">حدّد يوم الراتب لعرض المبلغ اليومي</string>
+    <string name="safe_to_spend_days_left">باقي %1$d يوم على الراتب</string>
+    <string name="safe_to_spend_notify">إشعار يومي مثبّت</string>
+    <string name="safe_to_spend_notify_sub">يعرض المبلغ الآمن للصرف في شريط الإشعارات</string>
+    <string name="safe_to_spend_notify_text">%1$s يوميًا · باقي %2$d يوم</string>
     <string name="budget_exceeded_title">تجاوزت الميزانية</string>
     <string name="budget_hint">اضغط على أي فئة لتحديد ميزانيتها الشهرية.</string>
     <string name="calendar">التقويم</string>
@@ -72,6 +83,7 @@
     <string name="channel_auto">المعاملات المسجلة تلقائياً</string>
     <string name="channel_budget">تنبيهات الميزانية</string>
     <string name="channel_insights">تحليلات الإنفاق</string>
+    <string name="channel_safe_to_spend">المبلغ الآمن للصرف</string>
     <string name="close_selection">إلغاء التحديد</string>
     <string name="compare_last_month">مقارنة بالشهر الماضي</string>
     <string name="confirm_delete_account">حذف هذا الحساب وجميع معاملاته؟</string>
@@ -481,6 +493,7 @@
     <string name="widget_title">الفواتير القادمة</string>
     <string name="widget_desc">فواتيرك القادمة والمتبقي للدفع هذا الشهر</string>
     <string name="widget_month_total">هذا الشهر: %1$s</string>
+    <string name="widget_safe_to_spend">تقدر تصرف اليوم: %1$s</string>
     <string name="bill_budget_card">فواتير قادمة هذا الشهر</string>
     <string name="bill_budget_line">%1$s في %2$s فواتير متبقية للدفع</string>
     <string name="bill_budget_projected">المصروف + الفواتير: %1$s</string>
@@ -674,4 +687,29 @@
     <string name="forecast_expense">فواتير ومصاريف متوقعة</string>
     <string name="forecast_projected">آخر الشهر</string>
     <string name="forecast_hint">محسوب من العمليات المتكررة والفواتير غير المدفوعة.</string>
+    <!-- قوائم التسوق (محلية فقط) -->
+    <string name="shopping_lists">قوائم التسوق</string>
+    <string name="shopping_lists_sub">قوائم جاهزة، وحوّل القائمة كاملة لمصروف واحد</string>
+    <string name="shopping_empty">ما عندك قوائم تسوق. اضغط + وأنشئ قائمة.</string>
+    <string name="shopping_list_add">قائمة جديدة</string>
+    <string name="shopping_list_name">اسم القائمة</string>
+    <string name="shopping_list_delete_title">حذف القائمة؟</string>
+    <string name="shopping_list_delete_text">حذف «%1$s» وكل عناصرها؟</string>
+    <string name="shopping_list_empty">القائمة فاضية. اضغط + وأضف عنصراً.</string>
+    <string name="shopping_item_add">أضف عنصراً</string>
+    <string name="shopping_item_edit">تعديل العنصر</string>
+    <string name="shopping_item_name">العنصر</string>
+    <string name="shopping_item_price">السعر (اختياري)</string>
+    <string name="shopping_item_delete_title">حذف العنصر؟</string>
+    <string name="shopping_total">المجموع</string>
+    <string name="shopping_save_expense">حفظ كمصروف واحد</string>
+    <string name="shopping_pick_category">الفئة</string>
+    <string name="shopping_pick_account">الحساب</string>
+    <string name="shopping_saved">انحفظ كمصروف واحد</string>
+    <string name="shopping_nothing_to_save">ما في مبلغ للحفظ</string>
+    <!-- 3.0: الإضافة السريعة بجملة واحدة (الميزة c) -->
+    <string name="quick_add">إضافة سريعة</string>
+    <string name="quick_add_tile">إضافة سريعة</string>
+    <string name="quick_add_hint">مثال: صرفت ٢٥ قهوة</string>
+    <string name="quick_add_unrecognized">ما لقيت مبلغ. جرّب: صرفت ٢٥ قهوة</string>
 </resources>

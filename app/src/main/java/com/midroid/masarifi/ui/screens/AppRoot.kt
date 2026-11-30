@@ -102,6 +102,8 @@ private fun RouteContent(
         is Route.WarrantyDetail -> com.midroid.masarifi.ui.warranty.WarrantyDetailScreen(vm, r.id, navigate, back)
         Route.Goals -> com.midroid.masarifi.ui.goals.GoalsScreen(vm, back)
         Route.Debts -> com.midroid.masarifi.ui.debts.DebtsScreen(vm, back)
+        Route.ShoppingLists -> com.midroid.masarifi.ui.shopping.ShoppingListsScreen(vm, navigate, back)
+        is Route.ShoppingList -> com.midroid.masarifi.ui.shopping.ShoppingListScreen(vm, r.id, back, snackbar)
     }
 }
 
@@ -111,6 +113,7 @@ private fun HomeScaffold(vm: AppViewModel, navigate: (Route) -> Unit, snackbar: 
     val settings by vm.settings.collectAsStateWithLifecycle()
     val openBills by vm.openBills.collectAsStateWithLifecycle()
     LaunchedEffect(openBills) { if (openBills) { tab = 3; vm.openBills.value = false } }
+    val openQuickAdd by vm.openQuickAdd.collectAsStateWithLifecycle()
     val fabExpanded = androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(true) }
     LaunchedEffect(tab) { fabExpanded.value = true }
     androidx.compose.runtime.CompositionLocalProvider(com.midroid.masarifi.ui.components.LocalFabExpanded provides fabExpanded) {
@@ -170,6 +173,7 @@ private fun HomeScaffold(vm: AppViewModel, navigate: (Route) -> Unit, snackbar: 
             }
         }
     }
+    if (openQuickAdd) QuickAddSheet(vm) { vm.openQuickAdd.value = false }
     }
 }
 

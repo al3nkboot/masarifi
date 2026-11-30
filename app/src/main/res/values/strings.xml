@@ -46,6 +46,17 @@
     <string name="budget_alert_text">%1$s: spent %2$s of %3$s (%4$d%%)</string>
     <string name="budget_alerts">Budget alerts</string>
     <string name="budget_alerts_sub" formatted="false">Notify at 80% and 100% of a budget</string>
+    <string name="payday_day">Payday day of month</string>
+    <string name="payday_day_sub">1–31 (leave unset to turn this off)</string>
+    <string name="payday_unset">Not set</string>
+    <string name="planned_savings">Planned savings</string>
+    <string name="planned_savings_sub">Set aside from the envelope each month (empty = 0)</string>
+    <string name="safe_to_spend_today">Safe to spend today</string>
+    <string name="safe_to_spend_set_payday">Set your payday to see a daily amount</string>
+    <string name="safe_to_spend_days_left">Days left: %1$d</string>
+    <string name="safe_to_spend_notify">Pinned daily amount</string>
+    <string name="safe_to_spend_notify_sub">Show safe-to-spend in the notification shade</string>
+    <string name="safe_to_spend_notify_text">%1$s per day · %2$d days left</string>
     <string name="budget_exceeded_title">Budget exceeded</string>
     <string name="budget_hint">Tap a category to set its monthly budget.</string>
     <string name="calendar">Calendar</string>
@@ -72,6 +83,7 @@
     <string name="channel_auto">Auto-recorded transactions</string>
     <string name="channel_budget">Budget alerts</string>
     <string name="channel_insights">Spending insights</string>
+    <string name="channel_safe_to_spend">Safe to spend</string>
     <string name="close_selection">Cancel selection</string>
     <string name="compare_last_month">Compared to last month</string>
     <string name="confirm_delete_account">Delete this account and all its transactions?</string>
@@ -481,6 +493,7 @@
     <string name="widget_title">Upcoming bills</string>
     <string name="widget_desc">Your next bills and what is left to pay this month</string>
     <string name="widget_month_total">This month: %1$s</string>
+    <string name="widget_safe_to_spend">Spend today: %1$s</string>
     <string name="bill_budget_card">Upcoming bills this month</string>
     <string name="bill_budget_line">%1$s in %2$s bills still to pay</string>
     <string name="bill_budget_projected">Spent + bills: %1$s</string>
@@ -674,4 +687,29 @@
     <string name="forecast_expense">Expected bills and expenses</string>
     <string name="forecast_projected">At month end</string>
     <string name="forecast_hint">From repeating transactions and unpaid bills.</string>
+    <!-- Shopping lists (local only) -->
+    <string name="shopping_lists">Shopping lists</string>
+    <string name="shopping_lists_sub">Reusable lists; save a whole list as one expense</string>
+    <string name="shopping_empty">No shopping lists yet. Tap + to create one.</string>
+    <string name="shopping_list_add">New list</string>
+    <string name="shopping_list_name">List name</string>
+    <string name="shopping_list_delete_title">Delete list?</string>
+    <string name="shopping_list_delete_text">Delete «%1$s» and all its items?</string>
+    <string name="shopping_list_empty">No items yet. Tap + to add one.</string>
+    <string name="shopping_item_add">Add item</string>
+    <string name="shopping_item_edit">Edit item</string>
+    <string name="shopping_item_name">Item</string>
+    <string name="shopping_item_price">Price (optional)</string>
+    <string name="shopping_item_delete_title">Delete item?</string>
+    <string name="shopping_total">Total</string>
+    <string name="shopping_save_expense">Save as one expense</string>
+    <string name="shopping_pick_category">Category</string>
+    <string name="shopping_pick_account">Account</string>
+    <string name="shopping_saved">Saved as one expense</string>
+    <string name="shopping_nothing_to_save">There is no amount to save</string>
+    <!-- 3.0: one-sentence quick add (feature c) -->
+    <string name="quick_add">Quick add</string>
+    <string name="quick_add_tile">Quick add</string>
+    <string name="quick_add_hint">e.g. spent 25 coffee</string>
+    <string name="quick_add_unrecognized">No amount found. Try: spent 25 coffee</string>
 </resources>

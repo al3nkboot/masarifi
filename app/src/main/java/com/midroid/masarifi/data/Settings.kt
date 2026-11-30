@@ -25,6 +25,12 @@ data class AppSettings(
     val walletTopups: String = "",
     /** When on, the previous month's signed remainder is shown on the Transactions tab (not stored as a transaction). */
     val carryOver: Boolean = false,
+    /** Payday as a day of month (1..31); 0 = not set. Used by [com.midroid.masarifi.analysis.SafeToSpend]. */
+    val paydayDay: Int = 0,
+    /** Amount set aside from the safe-to-spend envelope (milli units, like all money). */
+    val plannedSavings: Long = 0,
+    /** Device-only reminder; not synced. */
+    val safeToSpendNotify: Boolean = false,
 ) {
     val walletTopupList: List<com.midroid.masarifi.sms.WalletTopup>
         get() = if (walletTopups.isBlank()) com.midroid.masarifi.sms.DefaultSmsConfig.walletTopups
@@ -54,6 +60,9 @@ class SettingsStore(context: Context, prefsName: String = "masarifi_settings") {
         dupWindowHours = prefs.getInt("dupWindowHours", 48),
         walletTopups = prefs.getString("walletTopups", "") ?: "",
         carryOver = prefs.getBoolean("carryOver", false),
+        paydayDay = prefs.getInt("paydayDay", 0),
+        plannedSavings = prefs.getLong("plannedSavings", 0),
+        safeToSpendNotify = prefs.getBoolean("safeToSpendNotify", false),
     )
 
     /** When the settings that are shared between synced devices last changed (0 = never changed on this device). */
@@ -84,6 +93,9 @@ class SettingsStore(context: Context, prefsName: String = "masarifi_settings") {
             .putInt("dupWindowHours", n.dupWindowHours)
             .putString("walletTopups", n.walletTopups)
             .putBoolean("carryOver", n.carryOver)
+            .putInt("paydayDay", n.paydayDay)
+            .putLong("plannedSavings", n.plannedSavings)
+            .putBoolean("safeToSpendNotify", n.safeToSpendNotify)
             .apply()
         _state.value = n
     }
@@ -98,7 +110,7 @@ class SettingsStore(context: Context, prefsName: String = "masarifi_settings") {
 
     companion object {
         /** The subset of settings that is shared between synced devices (language/theme/SMS options stay per device). */
-        fun synced(s: AppSettings) = listOf(s.currency, s.weekStartsSaturday, s.dupWindowHours, s.budgetAlerts, s.spikeAlerts, s.carryOver)
+        fun synced(s: AppSettings) = listOf(s.currency, s.weekStartsSaturday, s.dupWindowHours, s.budgetAlerts, s.spikeAlerts, s.carryOver, s.paydayDay, s.plannedSavings)
 
         /** Read language synchronously (used in attachBaseContext before the app container exists). */
         fun language(context: Context): String =

@@ -14,9 +14,9 @@
 
 ### [⬇️ تحميل التطبيق (APK)](https://github.com/al3nkboot/masarifi/releases)
 
-الإصدار الحالي **2.8.0** — بنسختين:
+الإصدار الحالي **3.0.0-beta1** — بنسختين:
 
-| | النسخة الكاملة `masarifi-v2.8.0.apk` | بدون الرسائل `masarifi-v2.8.0-nosms.apk` |
+| | النسخة الكاملة `masarifi-v3.0.0-beta1.apk` | بدون الرسائل `masarifi-v3.0.0-beta1-nosms.apk` |
 |---|---|---|
 | قراءة رسائل البنك وتسجيل المصاريف تلقائياً | ✅ | ❌ (إدخال يدوي) |
 | صلاحية الرسائل SMS | تطلبها | لا تطلبها أبداً |
@@ -25,6 +25,32 @@
 **Two editions / نسختان:** *Full* reads bank SMS to log expenses automatically; *No-SMS* has no SMS permission at all (manual entry). Both share the same package and data, so installing one replaces the other and keeps your data. / النسختان بنفس الحزمة والبيانات: تثبيت واحدة يستبدل الأخرى وتبقى بياناتك.
 
 <img src="docs/images/v250/01_warranty_list_ar_dark.png" width="24%" alt="الضمانات"> <img src="docs/images/v250/03_warranty_detail_ar_light.png" width="24%" alt="تفاصيل الضمان"> <img src="docs/images/v250/02_warranty_edit_ar_dark.png" width="24%" alt="إضافة ضمان">
+
+### الجديد في 3.0.0-beta1
+
+<div dir="rtl">
+
+- **تقدر تصرف اليوم:** يوم الراتب، والمدخرات المخططة، وبطاقة في الصفحة الرئيسية، وسطر في ودجت الفواتير، وإشعار مثبّت اختياري مطفي افتراضياً.
+- **قوائم التسوق:** عناصر بسعر اختياري، وتعليم العناصر، ثم حفظ القائمة كمصروف واحد وتفريغها.
+- **إضافة سريعة:** جملة واحدة عربي/إنجليزي، مع معاينة ثم حفظ، وبلاط في الإعدادات السريعة.
+- قوائم التسوق محلية فقط (ما تدخل النسخة الاحتياطية أو المزامنة)، وبياناتك القديمة كما هي (Room v13 إضافي).
+
+</div>
+
+**What's new:** a safe-to-spend daily amount from your payday day and planned savings, shown on the home card, the bills widget and an optional pinned notification (off by default) · local shopping lists with optional prices, check-off, one-expense save and clear · one-sentence quick add in Arabic or English with preview, plus a Quick Settings tile.
+
+### الجديد في 2.9.0
+
+<div dir="rtl">
+
+- **قفل التطبيق:** رمز سري مع البصمة أو قفل الجوال، ينقفل عند فتح التطبيق أو بعد نص دقيقة في الخلفية، ومطفي إلا إذا شغلته.
+- **صورة الفاتورة:** أرفق صورة من الكاميرا أو المعرض مع أي عملية، مع التكبير والحذف، وتدخل في النسخة الاحتياطية.
+- **تقسيم المشتريات:** وزّع فاتورة واحدة على أكثر من فئة، ومجموع الأجزاء يساوي المبلغ الكلي.
+- **توقع الرصيد:** بطاقة في تبويب الميزانية تبين رصيدك المتوقع آخر الشهر.
+
+</div>
+
+**What's new:** an optional app lock with PIN/biometric/device lock · receipt photos from camera or gallery (backed up) · split a purchase across categories · an end-of-month projected balance card.
 
 ### الجديد في 2.8.0
 
