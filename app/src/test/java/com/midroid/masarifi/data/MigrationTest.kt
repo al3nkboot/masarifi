@@ -26,7 +26,7 @@ import java.io.File
 @Config(sdk = [35])
 class MigrationTest {
     /** Current schema version: every chain must end on it (was hard-coded 8 and went stale with 2.6.1's v9). */
-    private val LATEST = 14
+    private val LATEST = 15
     private val schemaDir = File("schemas/com.midroid.masarifi.data.AppDatabase")
 
     private fun createV1(file: File) = createFrom(file, 1)
@@ -271,7 +271,7 @@ class MigrationTest {
         val v6Tables = JSONObject(File(schemaDir, "6.json").readText()).getJSONObject("database").getJSONArray("entities").let { a -> (0 until a.length()).map { a.getJSONObject(it).getString("tableName") } }
         fun dump(d: android.database.sqlite.SQLiteDatabase): Map<String, List<String>> = v6Tables.associateWith { t ->
             d.rawQuery("SELECT * FROM `$t` ORDER BY rowid", null).use { c ->
-                buildList { while (c.moveToNext()) add((0 until c.columnCount).filter { c.getColumnName(it) !in setOf("parentId", "hidden", "deletedAt", "splitGroup", "tripId") /* added later by v9 / v10 / v12 / v14 */ }.joinToString("|") { c.getColumnName(it) + "=" + c.getString(it) }) }
+                buildList { while (c.moveToNext()) add((0 until c.columnCount).filter { c.getColumnName(it) !in setOf("parentId", "hidden", "deletedAt", "splitGroup", "tripId", "statementDay", "dueDay") /* added later by v9 / v10 / v12 / v14 / v15 */ }.joinToString("|") { c.getColumnName(it) + "=" + c.getString(it) }) }
             }
         }
         val before = SQLiteDatabase.openDatabase(file.path, null, SQLiteDatabase.OPEN_READWRITE).use { d ->
@@ -324,7 +324,7 @@ class MigrationTest {
         val v7Tables = JSONObject(File(schemaDir, "7.json").readText()).getJSONObject("database").getJSONArray("entities").let { a -> (0 until a.length()).map { a.getJSONObject(it).getString("tableName") } }
         fun dump(d: SQLiteDatabase): Map<String, List<String>> = v7Tables.associateWith { t ->
             d.rawQuery("SELECT * FROM `$t` ORDER BY rowid", null).use { c ->
-                buildList { while (c.moveToNext()) add((0 until c.columnCount).filter { c.getColumnName(it) !in setOf("parentId", "hidden", "deletedAt", "splitGroup", "tripId") /* added later by v9 / v10 / v12 / v14 */ }.joinToString("|") { c.getColumnName(it) + "=" + c.getString(it) }) }
+                buildList { while (c.moveToNext()) add((0 until c.columnCount).filter { c.getColumnName(it) !in setOf("parentId", "hidden", "deletedAt", "splitGroup", "tripId", "statementDay", "dueDay") /* added later by v9 / v10 / v12 / v14 / v15 */ }.joinToString("|") { c.getColumnName(it) + "=" + c.getString(it) }) }
             }
         }
         val before = SQLiteDatabase.openDatabase(file.path, null, SQLiteDatabase.OPEN_READWRITE).use { d ->
@@ -520,5 +520,45 @@ class MigrationTest {
             db.tripDao().clearTransactions(tripId)
             assertNull(db.txnDao().get(txns.first().id)!!.tripId)
         } finally { db.close() }
+    }
+
+    /** 3.0.0-beta2 → v15: additive card cycle days, installment plans and جمعية; existing rows stay. */
+    @Test fun migrate14To15AddsCardCyclesInstallmentsAndJamaiya() = runBlocking {
+        val ctx = ApplicationProvider.getApplicationContext<Context>()
+        val name = "migration-test-v14.db"
+        val file = ctx.getDatabasePath(name).apply { parentFile?.mkdirs(); delete() }
+        createFrom(file, 14)
+        val db = Room.databaseBuilder(ctx, AppDatabase::class.java, name).configure().allowMainThreadQueries().build()
+        try {
+            assertEquals(LATEST, db.openHelper.readableDatabase.version)
+            val txns = db.txnDao().all()
+            assertEquals(listOf(4300L, 1500L, 7000L), txns.map { it.amount })
+            val account = db.accountDao().all().first()
+            assertEquals(0, account.statementDay)
+            assertEquals(0, account.dueDay)
+            db.accountDao().update(account.copy(statementDay = 25, dueDay = 5))
+            val updated = db.accountDao().all().single { it.id == account.id }
+            assertEquals(25, updated.statementDay)
+            assertEquals(5, updated.dueDay)
+
+            val planId = db.installmentDao().insert(
+                InstallmentPlan(name = "Laptop", total = 600_000, monthlyAmount = 50_000, months = 12, startDate = 20_000),
+            )
+            db.installmentDao().update(db.installmentDao().get(planId)!!.copy(paidCount = 2))
+            val plan = db.installmentDao().get(planId)!!
+            assertEquals(10, Installments.remainingMonths(plan.months, plan.paidCount))
+            assertEquals(500_000L, Installments.remainingAmount(plan.total, plan.monthlyAmount, plan.paidCount))
+
+            val jamaiyaId = db.jamaiyaDao().insert(
+                Jamaiya(name = "Family", monthlyAmount = 10_000, memberCount = 10, userTurn = 3, startYearMonth = 202_601),
+            )
+            val circle = db.jamaiyaDao().get(jamaiyaId)!!
+            assertEquals(100_000L, JamaiyaLogic.totalDue(circle.monthlyAmount, circle.memberCount))
+            assertEquals(0, JamaiyaLogic.nextUnpaid(circle.paidMonths, circle.memberCount))
+            db.jamaiyaDao().update(circle.copy(paidMonths = JamaiyaLogic.markPaid(circle.paidMonths, 0)))
+            assertEquals(1, JamaiyaLogic.nextUnpaid(db.jamaiyaDao().get(jamaiyaId)!!.paidMonths, circle.memberCount))
+        } finally {
+            db.close()
+        }
     }
 }

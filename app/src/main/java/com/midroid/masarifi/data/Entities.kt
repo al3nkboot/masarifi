@@ -121,6 +121,10 @@ data class Account(
     @ColumnInfo(defaultValue = "0") val hidden: Boolean = false,
     /** Soft-deleted (restorable). Null = active. Past transactions stay attached. */
     @ColumnInfo(defaultValue = "NULL") val deletedAt: Long? = null,
+    /** Card/loan statement closing day (1–31, 0 = unset); see [CardCycle]. */
+    @ColumnInfo(defaultValue = "0") val statementDay: Int = 0,
+    /** Card/loan payment due day (1–31, 0 = unset); see [CardCycle]. */
+    @ColumnInfo(defaultValue = "0") val dueDay: Int = 0,
 ) {
     val isDeleted: Boolean get() = deletedAt != null
 }

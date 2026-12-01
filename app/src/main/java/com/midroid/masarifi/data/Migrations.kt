@@ -224,9 +224,27 @@ object Migrations {
         }
     }
 
+    /** 3.0.0-beta2 (v14) → v15: additive, card statement days + installment plans + جمعية. */
+    val MIGRATION_14_15 = object : Migration(14, 15) {
+        override fun migrate(db: SupportSQLiteDatabase) {
+            db.execSQL("ALTER TABLE `accounts` ADD COLUMN `statementDay` INTEGER NOT NULL DEFAULT 0")
+            db.execSQL("ALTER TABLE `accounts` ADD COLUMN `dueDay` INTEGER NOT NULL DEFAULT 0")
+            db.execSQL(
+                "CREATE TABLE IF NOT EXISTS `installment_plans` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `name` TEXT NOT NULL, " +
+                    "`total` INTEGER NOT NULL, `monthlyAmount` INTEGER NOT NULL, `months` INTEGER NOT NULL, `startDate` INTEGER NOT NULL, " +
+                    "`accountId` INTEGER, `categoryId` INTEGER, `paidCount` INTEGER NOT NULL, `createdAt` INTEGER NOT NULL)",
+            )
+            db.execSQL(
+                "CREATE TABLE IF NOT EXISTS `jamaiya` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `name` TEXT NOT NULL, " +
+                    "`monthlyAmount` INTEGER NOT NULL, `memberCount` INTEGER NOT NULL, `userTurn` INTEGER NOT NULL, " +
+                    "`startYearMonth` INTEGER NOT NULL, `paidMonths` TEXT NOT NULL, `createdAt` INTEGER NOT NULL)",
+            )
+        }
+    }
+
     val ALL = arrayOf(
         MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7, MIGRATION_7_8, MIGRATION_8_9,
-        MIGRATION_9_10, MIGRATION_10_11, MIGRATION_11_12, MIGRATION_12_13, MIGRATION_13_14,
+        MIGRATION_9_10, MIGRATION_10_11, MIGRATION_11_12, MIGRATION_12_13, MIGRATION_13_14, MIGRATION_14_15,
     )
 }
 

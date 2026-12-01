@@ -73,7 +73,7 @@ class BackupService(
             bills = repo.billDao.all(), billPayments = repo.billDao.payments(),
             goals = goalDao.allGoals(), goalContributions = goalDao.allContributions(),
             debts = debtDao.allDebts(), debtSettlements = debtDao.allSettlements(),
-            trips = dao.trips(),
+            trips = dao.trips(), installmentPlans = dao.installmentPlans(), jamaiya = dao.jamaiya(),
         ).let { d ->
             val w = repo.warrantyDao.all()
             d.copy(receipts = receipts?.let { st -> d.transactions.mapNotNull { t -> receiptName(t.uuid).let { n -> st.read(n)?.let { n to it } } }.toMap() })
@@ -92,6 +92,7 @@ class BackupService(
             dao.clearTransactions(); dao.clearRecurring(); dao.clearBudgets(); dao.clearMerchantRules(); dao.clearSmsLog()
             dao.clearSmsLinks(); dao.clearDupDismissed(); repo.database.smsBalanceDao().clear()
             dao.clearAccounts(); dao.clearCategories(); dao.clearTrips()
+            dao.clearInstallmentPlans(); dao.clearJamaiya()
             dao.insertAccounts(d.accounts); dao.insertCategories(d.categories)
             dao.insertTrips(d.trips)
             val tripIds = d.trips.map { it.id }.toSet()
@@ -108,6 +109,11 @@ class BackupService(
                 m.copy(id = 0, accountId = acc.id)
             }
             val valid = d.accounts.map { it.id }.toSet()
+            val validCats = d.categories.map { it.id }.toSet()
+            dao.insertInstallmentPlans(d.installmentPlans.map {
+                it.copy(accountId = it.accountId?.takeIf { id -> id in valid }, categoryId = it.categoryId?.takeIf { id -> id in validCats })
+            })
+            dao.insertJamaiya(d.jamaiya)
             dao.insertCardMappings(maps.filter { it.accountId == null || it.accountId in valid })
             // bills: replaced when the file has them; an older file keeps this phone's bills, re-pointed to the restored
             // accounts / categories (by uuid, then name) so nothing is lost

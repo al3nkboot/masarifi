@@ -15,6 +15,8 @@ import com.midroid.masarifi.data.SavingsGoal
 import com.midroid.masarifi.data.SmsLog
 import com.midroid.masarifi.data.SmsLink
 import com.midroid.masarifi.data.DupDismissed
+import com.midroid.masarifi.data.InstallmentPlan
+import com.midroid.masarifi.data.Jamaiya
 import com.midroid.masarifi.data.Txn
 import com.midroid.masarifi.data.newUuid
 import org.json.JSONArray
@@ -53,6 +55,9 @@ data class BackupData(
     val debtSettlements: List<DebtSettlement> = emptyList(),
     /** Trip budget envelopes (optional array, app 3.0). Older files have none: restored as empty. */
     val trips: List<com.midroid.masarifi.data.Trip> = emptyList(),
+    /** Installment plans + جمعية circles (optional arrays, app 3.0). Older files have none: restored as empty. */
+    val installmentPlans: List<InstallmentPlan> = emptyList(),
+    val jamaiya: List<Jamaiya> = emptyList(),
 )
 
 class BackupFormatException(val code: String, msg: String) : Exception(msg)
@@ -97,7 +102,11 @@ object BackupCodec {
             d.accounts.forEach { a ->
                 put(JSONObject().put("id", a.id).put("name", a.name).put("groupType", a.groupType).put("initialBalance", a.initialBalance)
                     .putOpt("cardLast4", a.cardLast4).put("includeInTotal", a.includeInTotal).put("sortOrder", a.sortOrder)
-                    .apply { if (a.hidden) put("hidden", true) }.putOpt("deletedAt", a.deletedAt).sync(a.uuid, a.updatedAt))
+                    .apply {
+                        if (a.hidden) put("hidden", true)
+                        if (a.statementDay != 0) put("statementDay", a.statementDay)
+                        if (a.dueDay != 0) put("dueDay", a.dueDay)
+                    }.putOpt("deletedAt", a.deletedAt).sync(a.uuid, a.updatedAt))
             }
         })
         o.put("categories", JSONArray().apply {
@@ -159,6 +168,16 @@ object BackupCodec {
         if (d.trips.isNotEmpty()) o.put("trips", JSONArray().apply {
             d.trips.forEach { t -> put(JSONObject().put("id", t.id).put("name", t.name).put("budget", t.budget).put("createdAt", t.createdAt)) }
         })
+        if (d.installmentPlans.isNotEmpty()) o.put("installmentPlans", JSONArray().apply {
+            d.installmentPlans.forEach { p -> put(JSONObject().put("id", p.id).put("name", p.name).put("total", p.total)
+                .put("monthlyAmount", p.monthlyAmount).put("months", p.months).put("startDate", p.startDate)
+                .putOpt("accountId", p.accountId).putOpt("categoryId", p.categoryId).put("paidCount", p.paidCount).put("createdAt", p.createdAt)) }
+        })
+        if (d.jamaiya.isNotEmpty()) o.put("jamaiya", JSONArray().apply {
+            d.jamaiya.forEach { j -> put(JSONObject().put("id", j.id).put("name", j.name).put("monthlyAmount", j.monthlyAmount)
+                .put("memberCount", j.memberCount).put("userTurn", j.userTurn).put("startYearMonth", j.startYearMonth)
+                .put("paidMonths", j.paidMonths).put("createdAt", j.createdAt)) }
+        })
         return o.toString()
     }
 
@@ -213,7 +232,7 @@ object BackupCodec {
             accounts = o.list("accounts") { a ->
                 Account(a.getLong("id"), a.getString("name"), a.optInt("groupType"), a.optLong("initialBalance"), a.optStringOrNull("cardLast4"),
                     a.optBoolean("includeInTotal", true), a.optInt("sortOrder"), a.accUuid(), a.optLong("updatedAt"),
-                    a.optBoolean("hidden", false), a.optLongOrNull("deletedAt"))
+                    a.optBoolean("hidden", false), a.optLongOrNull("deletedAt"), a.optInt("statementDay"), a.optInt("dueDay"))
             },
             categories = o.list("categories") { c ->
                 Category(c.getLong("id"), c.getInt("type"), c.optString("nameAr"), c.optString("nameEn"), c.optString("emoji", "📦"), c.optStringOrNull("key"), c.optInt("sortOrder"), c.catUuid(), c.optLong("updatedAt"), if (c.has("parentId") && !c.isNull("parentId")) c.getLong("parentId") else null)
@@ -257,6 +276,14 @@ object BackupCodec {
             debtSettlements = GoalsJson.settlements(o.optJSONArray("debtSettlements")),
             trips = o.list("trips") { t ->
                 com.midroid.masarifi.data.Trip(t.getLong("id"), t.getString("name"), t.getLong("budget"), t.optLong("createdAt"))
+            },
+            installmentPlans = o.list("installmentPlans") { p ->
+                InstallmentPlan(p.getLong("id"), p.getString("name"), p.getLong("total"), p.getLong("monthlyAmount"), p.getInt("months"),
+                    p.getLong("startDate"), p.optLongOrNull("accountId"), p.optLongOrNull("categoryId"), p.optInt("paidCount"), p.optLong("createdAt"))
+            },
+            jamaiya = o.list("jamaiya") { j ->
+                Jamaiya(j.getLong("id"), j.getString("name"), j.getLong("monthlyAmount"), j.getInt("memberCount"), j.getInt("userTurn"),
+                    j.getInt("startYearMonth"), j.optString("paidMonths"), j.optLong("createdAt"))
             },
         ).let { d ->
             // stable ids derived from names can collide (two rows with one name): later rows get a fresh id

@@ -522,6 +522,8 @@ fun AccountDialog(
     var last4 by remember { mutableStateOf(a.cardLast4 ?: "") }
     var include by remember { mutableStateOf(a.includeInTotal) }
     var hidden by remember { mutableStateOf(a.hidden) }
+    var statement by remember { mutableStateOf(a.statementDay.takeIf { it > 0 }?.toString() ?: "") }
+    var due by remember { mutableStateOf(a.dueDay.takeIf { it > 0 }?.toString() ?: "") }
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(stringResource(if (a.id == 0L) R.string.add_account else R.string.edit_account)) },
@@ -549,6 +551,22 @@ fun AccountDialog(
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                     supportingText = { Text(stringResource(R.string.card_last4_hint)) },
                 )
+                if (group == AccountGroup.CARD || group == AccountGroup.LOAN) {
+                    Spacer(Modifier.height(8.dp))
+                    OutlinedTextField(
+                        statement, { if (it.length <= 2 && it.all(Char::isDigit)) statement = it },
+                        label = { Text(stringResource(R.string.card_statement_day)) }, singleLine = true,
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                        supportingText = { Text(stringResource(R.string.card_day_hint)) },
+                    )
+                    Spacer(Modifier.height(8.dp))
+                    OutlinedTextField(
+                        due, { if (it.length <= 2 && it.all(Char::isDigit)) due = it },
+                        label = { Text(stringResource(R.string.card_due_day)) }, singleLine = true,
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                        supportingText = { Text(stringResource(R.string.card_day_hint)) },
+                    )
+                }
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Checkbox(include, { include = it }); Text(stringResource(R.string.include_in_total))
                 }
@@ -561,7 +579,8 @@ fun AccountDialog(
             TextButton(onClick = {
                 if (name.isBlank()) return@TextButton
                 val v = Money.parse(balance.trim().removePrefix("-")) ?: 0L
-                onSave(a.copy(name = name.trim(), groupType = group, initialBalance = if (neg) -v else v, cardLast4 = last4.ifBlank { null }, includeInTotal = include, hidden = hidden))
+                onSave(a.copy(name = name.trim(), groupType = group, initialBalance = if (neg) -v else v, cardLast4 = last4.ifBlank { null }, includeInTotal = include, hidden = hidden,
+                    statementDay = statement.toIntOrNull()?.coerceIn(0, 31) ?: 0, dueDay = due.toIntOrNull()?.coerceIn(0, 31) ?: 0))
                 onDismiss()
             }) { Text(stringResource(R.string.save)) }
         },

@@ -49,6 +49,8 @@ class Repository(
     val warrantyDao = db.warrantyDao()
     val shoppingDao = db.shoppingDao()
     val tripDao = db.tripDao()
+    val installmentDao = db.installmentDao()
+    val jamaiyaDao = db.jamaiyaDao()
     /** Bills («الفواتير», 2.1.0). */
     val bills by lazy { com.midroid.masarifi.bills.BillRepository(this) }
 
@@ -386,6 +388,7 @@ class Repository(
         billDao.reassignAccount(fromId, toId)
         smsBalanceDao.reassignAccount(fromId, toId)
         dupDao.reassignAccount(fromId, toId)
+        installmentDao.reassignAccount(fromId, toId)
     }
 
     /**

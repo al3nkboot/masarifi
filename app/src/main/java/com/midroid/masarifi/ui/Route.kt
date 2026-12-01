@@ -25,5 +25,8 @@ sealed interface Route {
     data object ShoppingLists : Route
     data class ShoppingList(val id: Long) : Route
     data object Trips : Route
+    data object CardCycles : Route
+    data object Installments : Route
+    data object Jamaiya : Route
     data object Subscriptions : Route
 }

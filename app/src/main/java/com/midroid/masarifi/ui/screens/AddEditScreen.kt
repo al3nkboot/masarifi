@@ -77,6 +77,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.midroid.masarifi.R
+import com.midroid.masarifi.analysis.ReceiptOcr
+import com.midroid.masarifi.analysis.ReceiptOcrScanner
 import com.midroid.masarifi.data.Account
 import com.midroid.masarifi.data.Category
 import com.midroid.masarifi.data.Repeat
@@ -286,7 +288,11 @@ fun AddEditScreen(vm: AppViewModel, route: Route.Edit, onBack: () -> Unit, onEdi
             }
             FieldRow(stringResource(R.string.note)) { PlainField(note, { note = it }, KeyboardType.Text) }
             FieldRow(stringResource(R.string.description)) { PlainField(description, { description = it }, KeyboardType.Text, singleLine = false) }
-            ReceiptField(vm, txnUuid)
+            ReceiptField(vm, txnUuid) { result ->
+                result.amountMilli?.let { amountText = Money.toInput(it, s.currencyInfo) }
+                result.dateMillis?.let { dateTime = it }
+                if (note.isBlank()) result.merchant?.let { note = it }
+            }
             // Always shown — new, edited, SMS-linked and imported rows alike (1.3.0 fix: it was hidden when editing).
             if (!(splitOn && canSplit)) run {
                 FieldRow(stringResource(R.string.repeat)) {
@@ -582,14 +588,36 @@ private fun SplitEditor(parts: MutableList<Pair<Long?, String>>, categories: Lis
 
 /** 2.9.0: one receipt photo per transaction, stored as files/receipts/<uuid>.jpg (camera or gallery, downscaled). */
 @Composable
-private fun ReceiptField(vm: AppViewModel, txnUuid: String) {
+private fun ReceiptField(vm: AppViewModel, txnUuid: String, onParsed: (ReceiptOcr.Result) -> Unit) {
     val ctx = androidx.compose.ui.platform.LocalContext.current
     val scope = androidx.compose.runtime.rememberCoroutineScope()
     val version by vm.receiptVersion.collectAsStateWithLifecycle()
     val file = vm.receiptFile(txnUuid)
     val has = remember(version, txnUuid) { file.isFile }
+    val scanner = remember { ReceiptOcrScanner() }
     var viewing by remember { mutableStateOf(false) }
     var confirm by remember { mutableStateOf(false) }
+    var reading by remember { mutableStateOf(false) }
+    var hint by remember { mutableStateOf<String?>(null) }
+    fun readReceipt() {
+        if (reading) return
+        reading = true
+        hint = null
+        scope.launch {
+            val text = runCatching { scanner.recognize(file) }.getOrNull()
+            if (text == null) {
+                hint = ctx.getString(R.string.receipt_ocr_failed)
+            } else {
+                val r = ReceiptOcr.parse(text)
+                if (r.amountMilli == null && r.dateMillis == null && r.merchant == null) {
+                    hint = ctx.getString(R.string.receipt_ocr_empty)
+                } else {
+                    onParsed(r)
+                }
+            }
+            reading = false
+        }
+    }
     fun attach(uri: android.net.Uri?) { if (uri != null) scope.launch { vm.attachReceipt(txnUuid, uri) } }
     val gallery = androidx.activity.compose.rememberLauncherForActivityResult(androidx.activity.result.contract.ActivityResultContracts.PickVisualMedia()) { attach(it) }
     var camUri by remember { mutableStateOf<android.net.Uri?>(null) }
@@ -599,13 +627,21 @@ private fun ReceiptField(vm: AppViewModel, txnUuid: String) {
     }
     FieldRow(stringResource(R.string.receipt)) {
         if (has) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                val bmp = androidx.compose.runtime.key(version) { com.midroid.masarifi.ui.warranty.rememberImage(file, 320) }
-                Box(Modifier.width(72.dp).height(72.dp).background(AppTheme.colors.card, RoundedCornerShape(8.dp)).clickable { viewing = true }.testTag("receipt_thumb")) {
-                    bmp?.let { androidx.compose.foundation.Image(it, stringResource(R.string.receipt), Modifier.fillMaxSize(), contentScale = androidx.compose.ui.layout.ContentScale.Crop) }
+            Column {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    val bmp = androidx.compose.runtime.key(version) { com.midroid.masarifi.ui.warranty.rememberImage(file, 320) }
+                    Box(Modifier.width(72.dp).height(72.dp).background(AppTheme.colors.card, RoundedCornerShape(8.dp)).clickable { viewing = true }.testTag("receipt_thumb")) {
+                        bmp?.let { androidx.compose.foundation.Image(it, stringResource(R.string.receipt), Modifier.fillMaxSize(), contentScale = androidx.compose.ui.layout.ContentScale.Crop) }
+                    }
+                    Spacer(Modifier.weight(1f))
+                    TextButton(onClick = { confirm = true }) { Text(stringResource(R.string.receipt_delete)) }
                 }
-                Spacer(Modifier.weight(1f))
-                TextButton(onClick = { confirm = true }) { Text(stringResource(R.string.receipt_delete)) }
+                OutlinedButton(
+                    onClick = { readReceipt() },
+                    enabled = !reading,
+                    modifier = Modifier.testTag("receipt_ocr"),
+                ) { Text(stringResource(if (reading) R.string.receipt_ocr_reading else R.string.receipt_ocr)) }
+                hint?.let { Text(it, color = AppTheme.colors.muted, fontSize = 12.sp, modifier = Modifier.padding(top = 4.dp)) }
             }
         } else {
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {

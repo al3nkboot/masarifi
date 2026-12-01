@@ -105,6 +105,9 @@ private fun RouteContent(
         Route.ShoppingLists -> com.midroid.masarifi.ui.shopping.ShoppingListsScreen(vm, navigate, back)
         is Route.ShoppingList -> com.midroid.masarifi.ui.shopping.ShoppingListScreen(vm, r.id, back, snackbar)
         Route.Trips -> com.midroid.masarifi.ui.trips.TripsScreen(vm, back)
+        Route.CardCycles -> com.midroid.masarifi.ui.plans.CardCyclesScreen(vm, back)
+        Route.Installments -> com.midroid.masarifi.ui.plans.InstallmentsScreen(vm, back)
+        Route.Jamaiya -> com.midroid.masarifi.ui.plans.JamaiyaScreen(vm, back)
         Route.Subscriptions -> SubscriptionsScreen(vm, back)
     }
 }

@@ -17,6 +17,10 @@ import com.midroid.masarifi.data.DebtDirection
 import com.midroid.masarifi.data.DebtLogic
 import com.midroid.masarifi.data.DebtSettlement
 import com.midroid.masarifi.data.GoalContribution
+import com.midroid.masarifi.data.InstallmentPlan
+import com.midroid.masarifi.data.Installments
+import com.midroid.masarifi.data.Jamaiya
+import com.midroid.masarifi.data.JamaiyaLogic
 import com.midroid.masarifi.data.MerchantRule
 import com.midroid.masarifi.data.Recurring
 import com.midroid.masarifi.data.SavingsGoal
@@ -203,6 +207,55 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
     }
     fun deleteTrip(t: Trip) = viewModelScope.launch(Dispatchers.IO) {
         repo.inTransaction { repo.tripDao.clearTransactions(t.id); repo.tripDao.delete(t.id) }
+    }
+
+    // ---------------- installments + جمعية (feature 1) ----------------
+    val installmentPlans: StateFlow<List<InstallmentPlan>> =
+        repo.installmentDao.observeAll().stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
+    val jamaiya: StateFlow<List<Jamaiya>> =
+        repo.jamaiyaDao.observeAll().stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
+
+    fun saveInstallment(p: InstallmentPlan) = viewModelScope.launch(Dispatchers.IO) {
+        if (p.id == 0L) repo.installmentDao.insert(p) else repo.installmentDao.update(p)
+    }
+    fun deleteInstallment(p: InstallmentPlan) = viewModelScope.launch(Dispatchers.IO) { repo.installmentDao.delete(p.id) }
+
+    /** Records one monthly EXPENSE payment on the plan's account (or the first active account) and advances [InstallmentPlan.paidCount]. */
+    fun payInstallment(p: InstallmentPlan) = viewModelScope.launch(Dispatchers.IO) {
+        repo.inTransaction {
+            val plan = repo.installmentDao.get(p.id) ?: return@inTransaction
+            if (!Installments.canPay(plan)) return@inTransaction
+            val accounts = repo.accountDao.all().filter { it.deletedAt == null }
+            val accountId = plan.accountId?.takeIf { id -> accounts.any { it.id == id } }
+                ?: accounts.firstOrNull { !it.hidden }?.id ?: accounts.firstOrNull()?.id ?: return@inTransaction
+            repo.saveTxn(
+                Txn(type = TxnType.EXPENSE, amount = plan.monthlyAmount, accountId = accountId, categoryId = plan.categoryId,
+                    note = plan.name, dateTime = System.currentTimeMillis()),
+            )
+            repo.installmentDao.update(plan.copy(paidCount = plan.paidCount + 1))
+        }
+    }
+
+    fun saveJamaiya(j: Jamaiya) = viewModelScope.launch(Dispatchers.IO) {
+        if (j.id == 0L) repo.jamaiyaDao.insert(j) else repo.jamaiyaDao.update(j)
+    }
+    fun deleteJamaiya(j: Jamaiya) = viewModelScope.launch(Dispatchers.IO) { repo.jamaiyaDao.delete(j.id) }
+
+    /** Marks one contribution month paid, optionally recording it as an EXPENSE on the first active account. */
+    fun payJamaiya(j: Jamaiya, monthIndex: Int, withExpense: Boolean) = viewModelScope.launch(Dispatchers.IO) {
+        repo.inTransaction {
+            val row = repo.jamaiyaDao.get(j.id) ?: return@inTransaction
+            if (JamaiyaLogic.isPaid(row.paidMonths, monthIndex)) return@inTransaction
+            if (withExpense) {
+                val account = repo.accountDao.all().firstOrNull { it.deletedAt == null && !it.hidden }
+                    ?: repo.accountDao.all().firstOrNull { it.deletedAt == null } ?: return@inTransaction
+                repo.saveTxn(
+                    Txn(type = TxnType.EXPENSE, amount = row.monthlyAmount, accountId = account.id,
+                        note = row.name, dateTime = System.currentTimeMillis()),
+                )
+            }
+            repo.jamaiyaDao.update(row.copy(paidMonths = JamaiyaLogic.markPaid(row.paidMonths, monthIndex)))
+        }
     }
 
     /** Records the list total as one expense, then empties the list (the list itself stays). */
