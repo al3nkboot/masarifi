@@ -14,9 +14,9 @@
 
 ### [⬇️ تحميل التطبيق (APK)](https://github.com/al3nkboot/masarifi/releases)
 
-الإصدار الحالي **3.0.0-beta3** — بنسختين:
+الإصدار الحالي **3.0.0** — بنسختين:
 
-| | النسخة الكاملة `masarifi-v3.0.0-beta3.apk` | بدون الرسائل `masarifi-v3.0.0-beta3-nosms.apk` |
+| | النسخة الكاملة `masarifi-v3.0.0.apk` | بدون الرسائل `masarifi-v3.0.0-nosms.apk` |
 |---|---|---|
 | قراءة رسائل البنك وتسجيل المصاريف تلقائياً | ✅ | ❌ (إدخال يدوي) |
 | صلاحية الرسائل SMS | تطلبها | لا تطلبها أبداً |
@@ -25,6 +25,27 @@
 **Two editions / نسختان:** *Full* reads bank SMS to log expenses automatically; *No-SMS* has no SMS permission at all (manual entry). Both share the same package and data, so installing one replaces the other and keeps your data. / النسختان بنفس الحزمة والبيانات: تثبيت واحدة يستبدل الأخرى وتبقى بياناتك.
 
 <img src="docs/images/v250/01_warranty_list_ar_dark.png" width="24%" alt="الضمانات"> <img src="docs/images/v250/03_warranty_detail_ar_light.png" width="24%" alt="تفاصيل الضمان"> <img src="docs/images/v250/02_warranty_edit_ar_dark.png" width="24%" alt="إضافة ضمان">
+
+### الجديد في 3.0.0
+
+<div dir="rtl">
+
+- **تقدر تصرف اليوم:** حدّد يوم الراتب والمدخرات المخططة، ويظهر لك مبلغ آمن للصرف حتى يوم الراتب في الصفحة الرئيسية وسطر في ودجت الفواتير وإشعار اختياري مطفي افتراضياً.
+- **قوائم التسوق:** أضف عناصر بسعر اختياري، وعلّم اللي شريته، ثم احفظ القائمة كاملة كمصروف واحد وتنفرغ، وتقدر ترجع تستخدمها.
+- **إضافة سريعة:** جملة واحدة بالعربي أو الإنجليزي مع معاينة قبل الحفظ، وبلاط في الإعدادات السريعة.
+- **اشتراكات:** اكتشاف تلقائي من المصروفات المتكررة، مع التكلفة السنوية وتنبيه عند ارتفاع السعر.
+- **ميزانيات السفر:** ميزانية لكل رحلة، وربط مصاريفها بها، والمصروف مقابل المتبقي.
+- **«الثيم الذهبي»:** ثيم اختياري جديد.
+- **دورة كشف البطاقة:** يوم إغلاق الكشف ويوم الاستحقاق، مع مجموع الدورة والدفع القادم.
+- **الأقساط:** المبلغ الكلي والقسط الشهري وعدد الأشهر، وتتابع المبلغ المتبقي، وتسجّل القسط كمصروف.
+- **الجمعية:** المساهمة الشهرية وعدد الأعضاء ودور الاستلام، مع متابعة الأشهر المدفوعة وحالة الاستلام.
+- **قراءة الإيصالات على الجهاز:** من صورة الإيصال عبر الكاميرا أو المعرض، وبدون إنترنت، وتملأ المبلغ والتاريخ واسم المتجر والملاحظة للمراجعة قبل الحفظ.
+- **أخف وأحدث:** تطبيق أصغر يدعم الأجهزة الحديثة ذات المعمارية ٦٤ بت فقط.
+- **البيانات:** الجديد داخل النسخة الاحتياطية (وقوائم التسوق محلية فقط)، وبياناتك القديمة تبقى كما هي بعد التحديث.
+
+</div>
+
+**What's new:** a safe-to-spend amount until payday, shown on the home card, the bills widget and an optional pinned notification (off by default) · reusable local shopping lists with optional prices, check-off and one-expense save · one-sentence quick add in Arabic or English with preview, plus a Quick Settings tile · subscriptions inferred from recurring expenses with a yearly cost and a price-rise alert · trip budgets linked to their expenses, in the app currency · an optional «Gold theme» · card statement cycle with close and due days plus the cycle total and next payment · installments with the total, monthly payment and remaining amount, and a payment logged as an expense · جمعية circles with the monthly contribution, member count, payout turn, paid months and received status · on-device receipt OCR from a camera or gallery photo with no internet, filling the amount, date and merchant/note for review before saving · new data included in the JSON backup (shopping lists stay local) · a smaller app that supports modern 64-bit devices only · existing data is kept.
 
 ### الجديد في 3.0.0-beta3
 
