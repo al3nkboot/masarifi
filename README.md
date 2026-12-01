@@ -24,7 +24,8 @@
 
 **Two editions / نسختان:** *Full* reads bank SMS to log expenses automatically; *No-SMS* has no SMS permission at all (manual entry). Both share the same package and data, so installing one replaces the other and keeps your data. / النسختان بنفس الحزمة والبيانات: تثبيت واحدة يستبدل الأخرى وتبقى بياناتك.
 
-<img src="docs/images/v250/01_warranty_list_ar_dark.png" width="24%" alt="الضمانات"> <img src="docs/images/v250/03_warranty_detail_ar_light.png" width="24%" alt="تفاصيل الضمان"> <img src="docs/images/v250/02_warranty_edit_ar_dark.png" width="24%" alt="إضافة ضمان">
+<img src="docs/images/v300/01_home_ar_gold.png" width="24%" alt="الرئيسية"> <img src="docs/images/v300/02_more_ar_gold.png" width="24%" alt="المزيد"> <img src="docs/images/v300/03_subscriptions_ar_gold.png" width="24%" alt="الاشتراكات">
+<img src="docs/images/v300/04_trips_ar_gold.png" width="19%" alt="ميزانيات السفر"> <img src="docs/images/v300/05_installments_ar_gold.png" width="19%" alt="الأقساط"> <img src="docs/images/v300/06_jamaiya_ar_gold.png" width="19%" alt="الجمعية"> <img src="docs/images/v300/07_card_cycles_ar_gold.png" width="19%" alt="دورة البطاقة">
 
 ### الجديد في 3.0.0
 
