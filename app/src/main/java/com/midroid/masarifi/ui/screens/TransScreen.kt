@@ -46,6 +46,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
@@ -88,6 +89,9 @@ import com.midroid.masarifi.ui.components.rememberTxnSelection
 import com.midroid.masarifi.ui.components.click
 import com.midroid.masarifi.ui.theme.AppTheme
 import com.midroid.masarifi.ui.theme.Brand
+import com.midroid.masarifi.ui.theme.GoldAccent
+import com.midroid.masarifi.ui.theme.GoldHeroGradient
+import com.midroid.masarifi.ui.theme.LocalGoldTheme
 import com.midroid.masarifi.ui.theme.Spacing
 import java.time.DayOfWeek
 import java.time.LocalDate
@@ -698,17 +702,27 @@ fun HomeOverview(
     onGoals: () -> Unit,
 ) {
     val c = AppTheme.colors
+    val gold = LocalGoldTheme.current
+    val shape = MaterialTheme.shapes.medium
     Card(
         Modifier.fillMaxWidth().padding(horizontal = Spacing.md, vertical = Spacing.xxs).testTag("home_overview"),
-        shape = MaterialTheme.shapes.medium,
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh),
+        shape = shape,
+        colors = CardDefaults.cardColors(containerColor = if (gold) Color.Transparent else MaterialTheme.colorScheme.surfaceContainerHigh),
     ) {
-        Row(Modifier.padding(horizontal = Spacing.md, vertical = Spacing.sm), verticalAlignment = Alignment.CenterVertically) {
+        Row(
+            Modifier
+                .background(if (gold) Brush.linearGradient(GoldHeroGradient) else Brush.linearGradient(listOf(Color.Transparent, Color.Transparent)))
+                .then(if (gold) Modifier.border(1.dp, GoldAccent.copy(alpha = 0.6f), shape) else Modifier)
+                .padding(horizontal = Spacing.md, vertical = Spacing.sm),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
             Column(Modifier.weight(1f)) {
-                Text(stringResource(R.string.net_worth), style = MaterialTheme.typography.labelSmall, color = c.muted, maxLines = 1)
+                Text(stringResource(R.string.net_worth), style = MaterialTheme.typography.labelSmall, color = if (gold) Color.White.copy(alpha = 0.8f) else c.muted, maxLines = 1)
                 Text(
-                    "\u200E" + Fmt.money(netWorth.net, s), style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold,
-                    color = if (netWorth.net >= 0) c.income else c.expense, maxLines = 1,
+                    "\u200E" + Fmt.money(netWorth.net, s),
+                    style = if (gold) MaterialTheme.typography.titleLarge else MaterialTheme.typography.titleSmall,
+                    fontWeight = FontWeight.SemiBold,
+                    color = if (gold) Color(0xFFF3E3BC) else if (netWorth.net >= 0) c.income else c.expense, maxLines = 1,
                 )
             }
             Spacer(Modifier.width(Spacing.md))
@@ -716,14 +730,14 @@ fun HomeOverview(
                 if (topGoal != null) {
                     val pct = com.midroid.masarifi.data.GoalLogic.percent(saved, topGoal.target)
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text(topGoal.name, style = MaterialTheme.typography.labelSmall, color = c.muted, maxLines = 1, modifier = Modifier.weight(1f))
-                        Text(stringResource(R.string.goal_percent, pct), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.primary)
+                        Text(topGoal.name, style = MaterialTheme.typography.labelSmall, color = if (gold) Color.White.copy(alpha = 0.8f) else c.muted, maxLines = 1, modifier = Modifier.weight(1f))
+                        Text(stringResource(R.string.goal_percent, pct), style = MaterialTheme.typography.labelSmall, color = if (gold) GoldAccent else MaterialTheme.colorScheme.primary)
                     }
                     Spacer(Modifier.height(Spacing.xs))
                     ProgressBar(com.midroid.masarifi.data.GoalLogic.progress(saved, topGoal.target), goal = true)
                 } else {
-                    Text(stringResource(R.string.goals), style = MaterialTheme.typography.labelSmall, color = c.muted, maxLines = 1)
-                    Text("+ " + stringResource(R.string.goal_add), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary, maxLines = 1)
+                    Text(stringResource(R.string.goals), style = MaterialTheme.typography.labelSmall, color = if (gold) Color.White.copy(alpha = 0.8f) else c.muted, maxLines = 1)
+                    Text("+ " + stringResource(R.string.goal_add), style = MaterialTheme.typography.labelLarge, color = if (gold) GoldAccent else MaterialTheme.colorScheme.primary, maxLines = 1)
                 }
             }
         }
@@ -734,26 +748,35 @@ fun HomeOverview(
 @Composable
 fun SafeToSpendCard(plan: SafeToSpend.Plan, s: AppSettings, onSetPayday: () -> Unit) {
     val c = AppTheme.colors
+    val gold = LocalGoldTheme.current
+    val shape = MaterialTheme.shapes.medium
     Card(
         Modifier.fillMaxWidth()
             .padding(horizontal = Spacing.md, vertical = Spacing.xxs)
             .let { if (plan.enabled) it else it.clickable(onClick = onSetPayday) }
             .testTag("safe_to_spend"),
-        shape = MaterialTheme.shapes.medium,
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh),
+        shape = shape,
+        colors = CardDefaults.cardColors(containerColor = if (gold) Color.Transparent else MaterialTheme.colorScheme.surfaceContainerHigh),
     ) {
-        Column(Modifier.padding(horizontal = Spacing.md, vertical = Spacing.sm)) {
-            Text(stringResource(R.string.safe_to_spend_today), style = MaterialTheme.typography.labelSmall, color = c.muted, maxLines = 1)
+        Column(
+            Modifier
+                .background(if (gold) Brush.linearGradient(GoldHeroGradient) else Brush.linearGradient(listOf(Color.Transparent, Color.Transparent)))
+                .then(if (gold) Modifier.border(1.dp, GoldAccent.copy(alpha = 0.6f), shape) else Modifier)
+                .padding(horizontal = Spacing.md, vertical = Spacing.sm),
+        ) {
+            Text(stringResource(R.string.safe_to_spend_today), style = MaterialTheme.typography.labelSmall, color = if (gold) Color.White.copy(alpha = 0.8f) else c.muted, maxLines = 1)
             if (plan.enabled) {
                 Text(
-                    "\u200E" + Fmt.money(plan.daily, s), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold,
-                    color = if (plan.daily > 0) c.income else c.muted, maxLines = 1,
+                    "\u200E" + Fmt.money(plan.daily, s),
+                    style = if (gold) MaterialTheme.typography.headlineSmall else MaterialTheme.typography.titleLarge,
+                    fontWeight = FontWeight.Bold,
+                    color = if (gold) Color(0xFFF3E3BC) else if (plan.daily > 0) c.income else c.muted, maxLines = 1,
                 )
-                Text(stringResource(R.string.safe_to_spend_days_left, plan.daysLeft), style = MaterialTheme.typography.labelSmall, color = c.muted, maxLines = 1)
+                Text(stringResource(R.string.safe_to_spend_days_left, plan.daysLeft), style = MaterialTheme.typography.labelSmall, color = if (gold) Color.White.copy(alpha = 0.8f) else c.muted, maxLines = 1)
             } else {
                 Text(
                     stringResource(R.string.safe_to_spend_set_payday), style = MaterialTheme.typography.labelLarge,
-                    color = MaterialTheme.colorScheme.primary, maxLines = 1,
+                    color = if (gold) GoldAccent else MaterialTheme.colorScheme.primary, maxLines = 1,
                 )
             }
         }

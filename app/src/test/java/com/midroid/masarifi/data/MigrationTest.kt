@@ -26,7 +26,7 @@ import java.io.File
 @Config(sdk = [35])
 class MigrationTest {
     /** Current schema version: every chain must end on it (was hard-coded 8 and went stale with 2.6.1's v9). */
-    private val LATEST = 13
+    private val LATEST = 14
     private val schemaDir = File("schemas/com.midroid.masarifi.data.AppDatabase")
 
     private fun createV1(file: File) = createFrom(file, 1)
@@ -271,7 +271,7 @@ class MigrationTest {
         val v6Tables = JSONObject(File(schemaDir, "6.json").readText()).getJSONObject("database").getJSONArray("entities").let { a -> (0 until a.length()).map { a.getJSONObject(it).getString("tableName") } }
         fun dump(d: android.database.sqlite.SQLiteDatabase): Map<String, List<String>> = v6Tables.associateWith { t ->
             d.rawQuery("SELECT * FROM `$t` ORDER BY rowid", null).use { c ->
-                buildList { while (c.moveToNext()) add((0 until c.columnCount).filter { c.getColumnName(it) !in setOf("parentId", "hidden", "deletedAt", "splitGroup") /* added later by v9 / v10 / v12 */ }.joinToString("|") { c.getColumnName(it) + "=" + c.getString(it) }) }
+                buildList { while (c.moveToNext()) add((0 until c.columnCount).filter { c.getColumnName(it) !in setOf("parentId", "hidden", "deletedAt", "splitGroup", "tripId") /* added later by v9 / v10 / v12 / v14 */ }.joinToString("|") { c.getColumnName(it) + "=" + c.getString(it) }) }
             }
         }
         val before = SQLiteDatabase.openDatabase(file.path, null, SQLiteDatabase.OPEN_READWRITE).use { d ->
@@ -324,7 +324,7 @@ class MigrationTest {
         val v7Tables = JSONObject(File(schemaDir, "7.json").readText()).getJSONObject("database").getJSONArray("entities").let { a -> (0 until a.length()).map { a.getJSONObject(it).getString("tableName") } }
         fun dump(d: SQLiteDatabase): Map<String, List<String>> = v7Tables.associateWith { t ->
             d.rawQuery("SELECT * FROM `$t` ORDER BY rowid", null).use { c ->
-                buildList { while (c.moveToNext()) add((0 until c.columnCount).filter { c.getColumnName(it) !in setOf("parentId", "hidden", "deletedAt", "splitGroup") /* added later by v9 / v10 / v12 */ }.joinToString("|") { c.getColumnName(it) + "=" + c.getString(it) }) }
+                buildList { while (c.moveToNext()) add((0 until c.columnCount).filter { c.getColumnName(it) !in setOf("parentId", "hidden", "deletedAt", "splitGroup", "tripId") /* added later by v9 / v10 / v12 / v14 */ }.joinToString("|") { c.getColumnName(it) + "=" + c.getString(it) }) }
             }
         }
         val before = SQLiteDatabase.openDatabase(file.path, null, SQLiteDatabase.OPEN_READWRITE).use { d ->
@@ -494,6 +494,31 @@ class MigrationTest {
             db.shoppingDao().insertItem(ShoppingItem(listId = listId, name = "Milk", price = 1500, checked = true))
             assertEquals(1500L, ShoppingTotals.expense(db.shoppingDao().items(listId)))
             assertEquals("Groceries", db.shoppingDao().observeLists().first().single().name)
+        } finally { db.close() }
+    }
+
+    /** 3.0.0-beta1 → 3.0.0-beta2: additive trips table + transactions.tripId; existing rows stay. */
+    @Test fun migrate13To14AddsTripsAndKeepsRows() = runBlocking {
+        val ctx = ApplicationProvider.getApplicationContext<Context>()
+        val name = "migration-test-v13.db"
+        val file = ctx.getDatabasePath(name).apply { parentFile?.mkdirs(); delete() }
+        createFrom(file, 13)
+        val db = Room.databaseBuilder(ctx, AppDatabase::class.java, name).configure().allowMainThreadQueries().build()
+        try {
+            assertEquals(LATEST, db.openHelper.readableDatabase.version)
+            val txns = db.txnDao().all()
+            assertEquals(3, txns.size)
+            assertTrue(txns.all { it.tripId == null })
+            val tables = db.openHelper.readableDatabase.query("SELECT name FROM sqlite_master WHERE type = 'table'").use { c ->
+                buildList { while (c.moveToNext()) add(c.getString(0)) }
+            }
+            assertTrue(tables.contains("trips"))
+            val tripId = db.tripDao().insert(Trip(name = "Salalah", budget = 100_000))
+            db.txnDao().update(txns.first().copy(tripId = tripId))
+            assertEquals(tripId, db.txnDao().get(txns.first().id)!!.tripId)
+            assertEquals(listOf(txns.first().id), db.tripDao().transactions(tripId).map { it.id })
+            db.tripDao().clearTransactions(tripId)
+            assertNull(db.txnDao().get(txns.first().id)!!.tripId)
         } finally { db.close() }
     }
 }

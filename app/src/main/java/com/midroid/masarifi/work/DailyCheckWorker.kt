@@ -5,6 +5,7 @@ import androidx.work.CoroutineWorker
 import androidx.work.WorkerParameters
 import com.midroid.masarifi.analysis.BudgetStatus
 import com.midroid.masarifi.analysis.Insights
+import com.midroid.masarifi.analysis.SubscriptionInference
 import com.midroid.masarifi.app
 import com.midroid.masarifi.data.TxnType
 import com.midroid.masarifi.util.Money
@@ -77,6 +78,19 @@ class DailyCheckWorker(context: Context, params: WorkerParameters) : CoroutineWo
                     res.getString(com.midroid.masarifi.R.string.spike_text, fmt(todayTotal), fmt(daily.average().toLong())),
                 )
             }
+        }
+        // ---- inferred subscription price rises (once per merchant + latest charge date) ----
+        val subscriptions = SubscriptionInference.infer(repo.txnDao.all().map { SubscriptionInference.Charge.of(it) })
+        for (sub in subscriptions) {
+            if (!sub.risen) continue
+            val key = "sub_rise_${sub.name.lowercase()}_${sub.lastDate}"
+            if (settings.flag(key)) continue
+            settings.setFlag(key)
+            Notifier.show(
+                ctx, Notifier.CH_INSIGHTS, 4200 + (sub.name.lowercase().hashCode() and 0x3FF),
+                res.getString(com.midroid.masarifi.R.string.subs_alert_title),
+                res.getString(com.midroid.masarifi.R.string.subs_alert_text, sub.name, fmt(sub.previousAmount), fmt(sub.latestAmount)),
+            )
         }
         runCatching { refreshSafeToSpendNotification(ctx) }
         return Result.success()

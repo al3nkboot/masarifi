@@ -14,9 +14,9 @@
 
 ### [⬇️ تحميل التطبيق (APK)](https://github.com/al3nkboot/masarifi/releases)
 
-الإصدار الحالي **3.0.0-beta1** — بنسختين:
+الإصدار الحالي **3.0.0-beta2** — بنسختين:
 
-| | النسخة الكاملة `masarifi-v3.0.0-beta1.apk` | بدون الرسائل `masarifi-v3.0.0-beta1-nosms.apk` |
+| | النسخة الكاملة `masarifi-v3.0.0-beta2.apk` | بدون الرسائل `masarifi-v3.0.0-beta2-nosms.apk` |
 |---|---|---|
 | قراءة رسائل البنك وتسجيل المصاريف تلقائياً | ✅ | ❌ (إدخال يدوي) |
 | صلاحية الرسائل SMS | تطلبها | لا تطلبها أبداً |
@@ -25,6 +25,18 @@
 **Two editions / نسختان:** *Full* reads bank SMS to log expenses automatically; *No-SMS* has no SMS permission at all (manual entry). Both share the same package and data, so installing one replaces the other and keeps your data. / النسختان بنفس الحزمة والبيانات: تثبيت واحدة يستبدل الأخرى وتبقى بياناتك.
 
 <img src="docs/images/v250/01_warranty_list_ar_dark.png" width="24%" alt="الضمانات"> <img src="docs/images/v250/03_warranty_detail_ar_light.png" width="24%" alt="تفاصيل الضمان"> <img src="docs/images/v250/02_warranty_edit_ar_dark.png" width="24%" alt="إضافة ضمان">
+
+### الجديد في 3.0.0-beta2
+
+<div dir="rtl">
+
+- **اشتراكات:** اكتشاف تلقائي من المصروفات المتكررة، مع التكلفة السنوية وتنبيه عند ارتفاع السعر.
+- **ميزانيات السفر:** ميزانية للرحلة، وربط المصروفات بها، والمصروف مقابل المتبقي — بعملة التطبيق فقط.
+- **«الثيم الذهبي»:** ثيم اختياري جديد مستوحى من مواقيتي.
+
+</div>
+
+**What's new:** subscriptions detected from recurring expenses with a yearly cost and a price-rise alert · travel budgets with a trip budget, linked expenses and spent-vs-remaining in the app currency · an optional «Gold theme» inspired by Mawaqit.
 
 ### الجديد في 3.0.0-beta1
 

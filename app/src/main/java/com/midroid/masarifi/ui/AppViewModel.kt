@@ -23,8 +23,10 @@ import com.midroid.masarifi.data.SavingsGoal
 import com.midroid.masarifi.data.ShoppingItem
 import com.midroid.masarifi.data.ShoppingList
 import com.midroid.masarifi.data.ShoppingTotals
+import com.midroid.masarifi.data.Trip
 import com.midroid.masarifi.data.Txn
 import com.midroid.masarifi.data.TxnType
+import com.midroid.masarifi.analysis.SubscriptionInference
 import com.midroid.masarifi.data.backup.BackupCodec
 import com.midroid.masarifi.data.backup.BackupData
 import com.midroid.masarifi.data.backup.BackupFormatException
@@ -98,6 +100,10 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
     val settings: StateFlow<AppSettings> = settingsStore.state
 
     val txns: StateFlow<List<Txn>> = repo.txnDao.observeAll().stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
+    /** Subscriptions inferred from the expense history (read-only; see [SubscriptionInference]). */
+    val subscriptions: StateFlow<List<SubscriptionInference.Subscription>> =
+        txns.map { list -> SubscriptionInference.infer(list.map { SubscriptionInference.Charge.of(it) }) }
+            .stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
     /** Every account, including soft-deleted ones (needed so transaction labels keep the original name). */
     val allAccounts: StateFlow<List<Account>> = repo.accountDao.observeAll().stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
     /** Active accounts (not in the deleted bin). Hidden accounts stay in this list. */
@@ -189,6 +195,15 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
         if (i.id == 0L) repo.shoppingDao.insertItem(i) else repo.shoppingDao.updateItem(i)
     }
     fun deleteShoppingItem(i: ShoppingItem) = viewModelScope.launch(Dispatchers.IO) { repo.shoppingDao.deleteItem(i) }
+
+    // ---------------- trip budgets («ميزانيات السفر», feature 2) ----------------
+    val trips: StateFlow<List<Trip>> = repo.tripDao.observeAll().stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
+    fun saveTrip(t: Trip) = viewModelScope.launch(Dispatchers.IO) {
+        if (t.id == 0L) repo.tripDao.insert(t) else repo.tripDao.update(t)
+    }
+    fun deleteTrip(t: Trip) = viewModelScope.launch(Dispatchers.IO) {
+        repo.inTransaction { repo.tripDao.clearTransactions(t.id); repo.tripDao.delete(t.id) }
+    }
 
     /** Records the list total as one expense, then empties the list (the list itself stays). */
     fun saveShoppingAsExpense(list: ShoppingList, categoryId: Long?, accountId: Long) = viewModelScope.launch(Dispatchers.IO) {

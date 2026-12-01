@@ -401,6 +401,7 @@
     <string name="tab_trans">المعاملات</string>
     <string name="theme">المظهر</string>
     <string name="theme_dark">داكن</string>
+    <string name="theme_gold">الثيم الذهبي</string>
     <string name="theme_light">فاتح</string>
     <string name="theme_system">حسب النظام</string>
     <string name="this_month">هذا الشهر</string>
@@ -707,9 +708,39 @@
     <string name="shopping_pick_account">الحساب</string>
     <string name="shopping_saved">انحفظ كمصروف واحد</string>
     <string name="shopping_nothing_to_save">ما في مبلغ للحفظ</string>
+    <!-- 3.0: الاشتراكات المكتشفة (الميزة 1) -->
+    <string name="subscriptions">الاشتراكات</string>
+    <string name="subscriptions_sub">اشتراكات متكررة يتم اكتشافها من مصروفاتك</string>
+    <string name="subs_total_yearly">إجمالي التكلفة السنوية</string>
+    <string name="subs_yearly_cost">%1$s سنويًا</string>
+    <string name="subs_interval_weekly">أسبوعي</string>
+    <string name="subs_interval_monthly">شهري</string>
+    <string name="subs_interval_yearly">سنوي</string>
+    <string name="subs_rise_badge">ارتفع السعر</string>
+    <string name="subs_rise_text">من %1$s إلى %2$s</string>
+    <string name="subs_last_charge">آخر دفعة: %1$s</string>
+    <string name="subs_empty">لا توجد اشتراكات مكتشفة بعد. تظهر الاشتراكات هنا بعد 3 دفعات متشابهة.</string>
+    <string name="subs_alert_title">ارتفع سعر الاشتراك</string>
+    <string name="subs_alert_text">ارتفع سعر %1$s من %2$s إلى %3$s</string>
     <!-- 3.0: الإضافة السريعة بجملة واحدة (الميزة c) -->
     <string name="quick_add">إضافة سريعة</string>
     <string name="quick_add_tile">إضافة سريعة</string>
     <string name="quick_add_hint">مثال: صرفت ٢٥ قهوة</string>
     <string name="quick_add_unrecognized">ما لقيت مبلغ. جرّب: صرفت ٢٥ قهوة</string>
+    <!-- 3.0: ميزانيات السفر (الميزة 2) -->
+    <string name="trip_budgets">ميزانيات السفر</string>
+    <string name="trip_budgets_sub">ميزانيات للرحلات وربط مصروفاتها</string>
+    <string name="trip_add">أضف رحلة</string>
+    <string name="trip_name">اسم الرحلة</string>
+    <string name="trip_budget">الميزانية</string>
+    <string name="trip_spent">المصروف</string>
+    <string name="trip_remaining">المتبقي</string>
+    <string name="trip_over">تجاوز الميزانية</string>
+    <string name="trip_empty">ما عندك رحلات للحين. اضغط + وأنشئ رحلة.</string>
+    <string name="trip_delete_title">حذف الرحلة؟</string>
+    <string name="trip_delete_text">حذف «%1$s»؟ مصروفاتها تبقى لكنها ما تعود مرتبطة بالرحلة.</string>
+    <string name="trip_linked_expenses">المصروفات المرتبطة</string>
+    <string name="trip_no_expenses">لا توجد مصروفات مرتبطة بعد</string>
+    <string name="trip_none">بدون رحلة</string>
+    <string name="trip">الرحلة</string>
 </resources>

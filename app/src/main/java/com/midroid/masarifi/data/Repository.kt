@@ -48,6 +48,7 @@ class Repository(
     val billDao = db.billDao()
     val warrantyDao = db.warrantyDao()
     val shoppingDao = db.shoppingDao()
+    val tripDao = db.tripDao()
     /** Bills («الفواتير», 2.1.0). */
     val bills by lazy { com.midroid.masarifi.bills.BillRepository(this) }
 

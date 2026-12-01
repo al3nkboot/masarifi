@@ -109,6 +109,8 @@ fun MoreScreen(vm: AppViewModel, navigate: (Route) -> Unit, modifier: Modifier, 
         SettingRow(AppIcons.Category, stringResource(R.string.categories), stringResource(R.string.categories_sub), onClick = { navigate(Route.Categories) })
         SettingRow(AppIcons.Shield, stringResource(R.string.warranties), stringResource(R.string.warranties_sub), onClick = { navigate(Route.Warranties) })
         SettingRow(AppIcons.PieChart, stringResource(R.string.goals), stringResource(R.string.goals_sub), onClick = { navigate(Route.Goals) })
+        SettingRow(AppIcons.Calendar, stringResource(R.string.trip_budgets), stringResource(R.string.trip_budgets_sub), onClick = { navigate(Route.Trips) })
+        SettingRow(AppIcons.Repeat, stringResource(R.string.subscriptions), stringResource(R.string.subscriptions_sub), onClick = { navigate(Route.Subscriptions) })
         SettingRow(AppIcons.Book, stringResource(R.string.shopping_lists), stringResource(R.string.shopping_lists_sub), onClick = { navigate(Route.ShoppingLists) })
         SettingRow(AppIcons.Wallet, stringResource(R.string.debts), stringResource(R.string.debts_sub), onClick = { navigate(Route.Debts) })
         SettingRow(AppIcons.Repeat, stringResource(R.string.repeating), stringResource(R.string.repeating_sub), onClick = { navigate(Route.Recurring) })
@@ -199,7 +201,7 @@ fun MoreScreen(vm: AppViewModel, navigate: (Route) -> Unit, modifier: Modifier, 
             s.dupWindowHours.toString(), onDismiss = { dialog = null },
         ) { v -> vm.updateSettings { it.copy(dupWindowHours = v.toInt()) } }
         "theme" -> ChoiceDialog(
-            stringResource(R.string.theme), listOf("dark" to themeLabel("dark"), "light" to themeLabel("light"), "system" to themeLabel("system")), s.theme,
+            stringResource(R.string.theme), listOf("dark" to themeLabel("dark"), "gold" to themeLabel("gold"), "light" to themeLabel("light"), "system" to themeLabel("system")), s.theme,
             onDismiss = { dialog = null },
         ) { t -> vm.updateSettings { it.copy(theme = t) } }
         "payday" -> ChoiceDialog(
@@ -223,7 +225,14 @@ fun MoreScreen(vm: AppViewModel, navigate: (Route) -> Unit, modifier: Modifier, 
 }
 
 @Composable
-private fun themeLabel(t: String) = stringResource(when (t) { "light" -> R.string.theme_light; "system" -> R.string.theme_system; else -> R.string.theme_dark })
+private fun themeLabel(t: String) = stringResource(themeLabelRes(t))
+
+internal fun themeLabelRes(t: String) = when (t) {
+    "gold" -> R.string.theme_gold
+    "light" -> R.string.theme_light
+    "system" -> R.string.theme_system
+    else -> R.string.theme_dark
+}
 
 @Composable
 fun ChoiceDialog(title: String, options: List<Pair<String, String>>, selected: String, onDismiss: () -> Unit, onSelect: (String) -> Unit) {

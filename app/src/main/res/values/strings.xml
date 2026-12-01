@@ -401,6 +401,7 @@
     <string name="tab_trans">Trans.</string>
     <string name="theme">Theme</string>
     <string name="theme_dark">Dark</string>
+    <string name="theme_gold">Gold theme</string>
     <string name="theme_light">Light</string>
     <string name="theme_system">System default</string>
     <string name="this_month">This month</string>
@@ -707,9 +708,39 @@
     <string name="shopping_pick_account">Account</string>
     <string name="shopping_saved">Saved as one expense</string>
     <string name="shopping_nothing_to_save">There is no amount to save</string>
+    <!-- 3.0: inferred subscriptions (feature 1) -->
+    <string name="subscriptions">Subscriptions</string>
+    <string name="subscriptions_sub">Recurring charges detected from your expenses</string>
+    <string name="subs_total_yearly">Total yearly cost</string>
+    <string name="subs_yearly_cost">%1$s / year</string>
+    <string name="subs_interval_weekly">Weekly</string>
+    <string name="subs_interval_monthly">Monthly</string>
+    <string name="subs_interval_yearly">Yearly</string>
+    <string name="subs_rise_badge">Price rose</string>
+    <string name="subs_rise_text">From %1$s to %2$s</string>
+    <string name="subs_last_charge">Last: %1$s</string>
+    <string name="subs_empty">No subscriptions detected yet. Recurring charges appear here after 3 similar payments.</string>
+    <string name="subs_alert_title">Subscription price rose</string>
+    <string name="subs_alert_text">%1$s rose from %2$s to %3$s</string>
     <!-- 3.0: one-sentence quick add (feature c) -->
     <string name="quick_add">Quick add</string>
     <string name="quick_add_tile">Quick add</string>
     <string name="quick_add_hint">e.g. spent 25 coffee</string>
     <string name="quick_add_unrecognized">No amount found. Try: spent 25 coffee</string>
+    <!-- 3.0: trip budgets (feature 2) -->
+    <string name="trip_budgets">Trip budgets</string>
+    <string name="trip_budgets_sub">Budgets for trips, with linked expenses</string>
+    <string name="trip_add">Add a trip</string>
+    <string name="trip_name">Trip name</string>
+    <string name="trip_budget">Budget</string>
+    <string name="trip_spent">Spent</string>
+    <string name="trip_remaining">Remaining</string>
+    <string name="trip_over">Over budget</string>
+    <string name="trip_empty">No trips yet. Tap + to create one.</string>
+    <string name="trip_delete_title">Delete trip?</string>
+    <string name="trip_delete_text">Delete «%1$s»? Its expenses stay, but are no longer linked to the trip.</string>
+    <string name="trip_linked_expenses">Linked expenses</string>
+    <string name="trip_no_expenses">No linked expenses yet</string>
+    <string name="trip_none">No trip</string>
+    <string name="trip">Trip</string>
 </resources>

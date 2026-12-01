@@ -101,6 +101,7 @@ fun AddEditScreen(vm: AppViewModel, route: Route.Edit, onBack: () -> Unit, onEdi
     val s by vm.settings.collectAsStateWithLifecycle()
     val accounts by vm.accounts.collectAsStateWithLifecycle()
     val categories by vm.categories.collectAsStateWithLifecycle()
+    val trips by vm.trips.collectAsStateWithLifecycle()
     val txns by vm.txns.collectAsStateWithLifecycle()
     val c = AppTheme.colors
 
@@ -112,6 +113,7 @@ fun AddEditScreen(vm: AppViewModel, route: Route.Edit, onBack: () -> Unit, onEdi
     var accountId by rememberSaveable { mutableStateOf<Long?>(null) }
     var toAccountId by rememberSaveable { mutableStateOf<Long?>(null) }
     var categoryId by rememberSaveable { mutableStateOf<Long?>(null) }
+    var tripId by rememberSaveable { mutableStateOf<Long?>(null) }
     var amountText by rememberSaveable { mutableStateOf("") }
     var note by rememberSaveable { mutableStateOf("") }
     var description by rememberSaveable { mutableStateOf("") }
@@ -126,7 +128,7 @@ fun AddEditScreen(vm: AppViewModel, route: Route.Edit, onBack: () -> Unit, onEdi
         if (!loaded && existing != null) {
             type = existing.type; dateTime = existing.dateTime; accountId = existing.accountId; toAccountId = existing.toAccountId
             categoryId = existing.categoryId; amountText = Money.toInput(existing.amount, s.currencyInfo); note = existing.note
-            description = existing.description; loaded = true
+            description = existing.description; tripId = existing.tripId; loaded = true
         }
     }
     LaunchedEffect(accounts) { if (accountId == null && route.txnId == null) accountId = accounts.firstOrNull { !it.hidden }?.id ?: accounts.firstOrNull()?.id }
@@ -170,6 +172,7 @@ fun AddEditScreen(vm: AppViewModel, route: Route.Edit, onBack: () -> Unit, onEdi
             toAccountId = if (type == TxnType.TRANSFER) toAccountId else null,
             categoryId = if (type == TxnType.TRANSFER) null else categoryId?.takeIf { id -> categories.any { it.id == id && it.type == type } },
             note = note.trim(), description = description.trim(), dateTime = dateTime,
+            tripId = tripId?.takeIf { id -> trips.any { it.id == id } },
         )
     }
 
@@ -261,6 +264,25 @@ fun AddEditScreen(vm: AppViewModel, route: Route.Edit, onBack: () -> Unit, onEdi
                     FieldRow(stringResource(R.string.category)) { ValueText(cat?.let { it.icon + " " + it.name(s.arabic) } ?: "") { picker = "category" } }
                 }
                 if (existing?.splitGroup != null) Text(stringResource(R.string.split_part_of), color = c.muted, fontSize = 12.sp, modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp))
+            }
+            FieldRow(stringResource(R.string.trip)) {
+                var open by remember { mutableStateOf(false) }
+                val tripName = trips.firstOrNull { it.id == tripId }?.name ?: stringResource(R.string.trip_none)
+                Box {
+                    ValueText(tripName) { open = true }
+                    DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
+                        DropdownMenuItem(
+                            text = { Text(stringResource(R.string.trip_none)) },
+                            onClick = { tripId = null; open = false },
+                        )
+                        trips.forEach { t ->
+                            DropdownMenuItem(
+                                text = { Text(t.name) },
+                                onClick = { tripId = t.id; open = false },
+                            )
+                        }
+                    }
+                }
             }
             FieldRow(stringResource(R.string.note)) { PlainField(note, { note = it }, KeyboardType.Text) }
             FieldRow(stringResource(R.string.description)) { PlainField(description, { description = it }, KeyboardType.Text, singleLine = false) }

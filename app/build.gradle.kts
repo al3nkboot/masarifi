@@ -28,8 +28,8 @@ android {
         applicationId = "com.midroid.masarifi"
         minSdk = 26
         targetSdk = 35
-        versionCode = 28
-        versionName = "3.0.0-beta1"
+        versionCode = 29
+        versionName = "3.0.0-beta2"
     }
 
     signingConfigs {

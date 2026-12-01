@@ -91,8 +91,46 @@ private val LightScheme = lightColorScheme(
     onSecondaryContainer = Color(0xFF001C38),
 )
 
+/** Gold theme palette, reused from مواقيتي 2 ("dark gold"): warm near-black, gold accent, hairline borders. */
+val GoldAccent = Color(0xFFD4B26A)
+val GoldBg = Color(0xFF14110D)
+val GoldHairline = Color(0xFF3A3226)
+
+/** Navy cover used by مواقيتي's home hero card (its Fajr gradient). */
+val GoldHeroGradient = listOf(Color(0xFF1B2350), Color(0xFF34488A))
+
+internal val GoldScheme = darkColorScheme(
+    primary = GoldAccent, onPrimary = Color(0xFF2A1F05), primaryContainer = Color(0xFF3D3220), onPrimaryContainer = Color(0xFFF3E3BC),
+    secondary = GoldAccent, onSecondary = Color(0xFF2A1F05), secondaryContainer = Color(0xFF3D3220), onSecondaryContainer = Color(0xFFF3E3BC),
+    background = GoldBg, onBackground = Color(0xFFEDE6D8), surface = GoldBg, onSurface = Color(0xFFEDE6D8),
+    surfaceVariant = Color(0xFF2A241C), onSurfaceVariant = Color(0xFFB5AA95), outline = GoldHairline, outlineVariant = GoldHairline,
+    surfaceContainerLowest = Color(0xFF100D0A), surfaceContainerLow = Color(0xFF1A1611), surfaceContainer = Color(0xFF1E1A14),
+    surfaceContainerHigh = Color(0xFF221D17), surfaceContainerHighest = Color(0xFF26211A),
+)
+
+/** True inside the gold theme; the home overview/safe-to-spend use it for the navy hero card. */
+val LocalGoldTheme = staticCompositionLocalOf { false }
+
+/** Resolves the stored theme string; "gold" is always the gold dark look (never follows the system). */
+internal fun isGoldTheme(theme: String) = theme == "gold"
+
 @Composable
 fun MasarifiTheme(theme: String, content: @Composable () -> Unit) {
+    if (isGoldTheme(theme)) {
+        val extra = ExtraColors(
+            income = Color(0xFF9CCF8F), expense = Color(0xFFE0846F), transfer = Color(0xFFEDE6D8),
+            muted = Color(0xFFB5AA95), divider = GoldHairline, card = Color(0xFF1E1A14), chip = Color(0xFF2A241C),
+            positive = Color(0xFF9CCF8F), negative = Color(0xFFE0846F), warning = Color(0xFFE9B949),
+            chart = listOf(
+                GoldAccent, Color(0xFFE9B949), Color(0xFFC9A227), Color(0xFF9CCF8F), Color(0xFF6FA8DC),
+                Color(0xFFD98E73), Color(0xFFB5AA95), Color(0xFF8E7CC3), Color(0xFF76A5AF), Color(0xFFF3E3BC),
+            ),
+        )
+        CompositionLocalProvider(LocalExtraColors provides extra, LocalGoldTheme provides true) {
+            MaterialTheme(colorScheme = GoldScheme, typography = GoldTypography, shapes = AppShapes, content = content)
+        }
+        return
+    }
     val dark = when (theme) {
         "light" -> false
         "system" -> isSystemInDarkTheme()

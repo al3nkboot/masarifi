@@ -51,6 +51,8 @@ data class BackupData(
     val goalContributions: List<GoalContribution> = emptyList(),
     val debts: List<Debt> = emptyList(),
     val debtSettlements: List<DebtSettlement> = emptyList(),
+    /** Trip budget envelopes (optional array, app 3.0). Older files have none: restored as empty. */
+    val trips: List<com.midroid.masarifi.data.Trip> = emptyList(),
 )
 
 class BackupFormatException(val code: String, msg: String) : Exception(msg)
@@ -110,7 +112,8 @@ object BackupCodec {
                     .putOpt("toAccountId", t.toAccountId).putOpt("categoryId", t.categoryId).put("note", t.note).put("description", t.description)
                     .put("dateTime", t.dateTime).put("isAuto", t.isAuto).putOpt("smsHash", t.smsHash).putOpt("merchant", t.merchant)
                     .putOpt("recurringId", t.recurringId).put("createdAt", t.createdAt)
-                    .put("smsLinked", t.smsLinked).putOpt("possibleDupOf", t.possibleDupOf).putOpt("splitGroup", t.splitGroup).sync(t.uuid, t.updatedAt))
+                    .put("smsLinked", t.smsLinked).putOpt("possibleDupOf", t.possibleDupOf).putOpt("splitGroup", t.splitGroup)
+                    .putOpt("tripId", t.tripId).sync(t.uuid, t.updatedAt))
             }
         })
         o.put("recurring", JSONArray().apply {
@@ -153,6 +156,9 @@ object BackupCodec {
         if (d.goalContributions.isNotEmpty()) o.put("goalContributions", JSONArray().apply { d.goalContributions.forEach { put(GoalsJson.contribution(it)) } })
         if (d.debts.isNotEmpty()) o.put("debts", JSONArray().apply { d.debts.forEach { put(GoalsJson.debt(it)) } })
         if (d.debtSettlements.isNotEmpty()) o.put("debtSettlements", JSONArray().apply { d.debtSettlements.forEach { put(GoalsJson.settlement(it)) } })
+        if (d.trips.isNotEmpty()) o.put("trips", JSONArray().apply {
+            d.trips.forEach { t -> put(JSONObject().put("id", t.id).put("name", t.name).put("budget", t.budget).put("createdAt", t.createdAt)) }
+        })
         return o.toString()
     }
 
@@ -221,6 +227,7 @@ object BackupCodec {
                     createdAt = t.optLong("createdAt", t.getLong("dateTime")),
                     smsLinked = t.optBoolean("smsLinked", false), possibleDupOf = t.optStringOrNull("possibleDupOf"),
                     uuid = t.uuid(), updatedAt = t.optLong("updatedAt", t.optLong("createdAt", 0)), splitGroup = t.optStringOrNull("splitGroup"),
+                    tripId = t.optLongOrNull("tripId"),
                 )
             },
             recurring = o.list("recurring") { r ->
@@ -248,6 +255,9 @@ object BackupCodec {
             goalContributions = GoalsJson.contributions(o.optJSONArray("goalContributions")),
             debts = GoalsJson.debts(o.optJSONArray("debts")),
             debtSettlements = GoalsJson.settlements(o.optJSONArray("debtSettlements")),
+            trips = o.list("trips") { t ->
+                com.midroid.masarifi.data.Trip(t.getLong("id"), t.getString("name"), t.getLong("budget"), t.optLong("createdAt"))
+            },
         ).let { d ->
             // stable ids derived from names can collide (two rows with one name): later rows get a fresh id
             fun <T> uniq(l: List<T>, u: (T) -> String, set: (T, String) -> T): List<T> { val seen = HashSet<String>(); return l.map { if (seen.add(u(it))) it else set(it, newUuid()) } }

@@ -24,6 +24,7 @@ interface BackupDao {
     @Query("SELECT * FROM budgets") suspend fun budgets(): List<Budget>
     @Query("SELECT * FROM merchant_rules") suspend fun merchantRules(): List<MerchantRule>
     @Query("SELECT * FROM sms_log") suspend fun smsLog(): List<SmsLog>
+    @Query("SELECT * FROM trips") suspend fun trips(): List<com.midroid.masarifi.data.Trip>
 
     @Query("SELECT * FROM sms_links") suspend fun smsLinks(): List<SmsLink>
     @Query("SELECT * FROM dup_dismissed") suspend fun dupDismissed(): List<DupDismissed>
@@ -43,6 +44,7 @@ interface BackupDao {
     @Query("DELETE FROM budgets") suspend fun clearBudgets()
     @Query("DELETE FROM merchant_rules") suspend fun clearMerchantRules()
     @Query("DELETE FROM sms_log") suspend fun clearSmsLog()
+    @Query("DELETE FROM trips") suspend fun clearTrips()
 
     @Insert(onConflict = OnConflictStrategy.REPLACE) suspend fun insertAccounts(l: List<Account>)
     @Insert(onConflict = OnConflictStrategy.REPLACE) suspend fun insertCategories(l: List<Category>)
@@ -51,4 +53,5 @@ interface BackupDao {
     @Insert(onConflict = OnConflictStrategy.REPLACE) suspend fun insertBudgets(l: List<Budget>)
     @Insert(onConflict = OnConflictStrategy.REPLACE) suspend fun insertMerchantRules(l: List<MerchantRule>)
     @Insert(onConflict = OnConflictStrategy.REPLACE) suspend fun insertSmsLog(l: List<SmsLog>)
+    @Insert(onConflict = OnConflictStrategy.REPLACE) suspend fun insertTrips(l: List<com.midroid.masarifi.data.Trip>)
 }
