@@ -42,7 +42,9 @@ import com.midroid.masarifi.BuildConfig
 import com.midroid.masarifi.BuildConfigInfo
 import com.midroid.masarifi.R
 import com.midroid.masarifi.ui.AppViewModel
+import com.midroid.masarifi.ui.Fmt
 import com.midroid.masarifi.ui.Route
+import com.midroid.masarifi.ui.components.AmountInputDialog
 import com.midroid.masarifi.ui.components.AppIcons
 import com.midroid.masarifi.ui.components.SectionTitle
 import com.midroid.masarifi.ui.components.SettingRow
@@ -84,6 +86,11 @@ fun MoreScreen(vm: AppViewModel, navigate: (Route) -> Unit, modifier: Modifier, 
         }
     }
 
+    fun refreshSafeToSpend() {
+        com.midroid.masarifi.work.WorkScheduler.checkSoon(ctx)
+        com.midroid.masarifi.widget.BillsWidget.refresh(ctx)
+    }
+
     Column(modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
         Text(stringResource(R.string.tab_more), style = MaterialTheme.typography.titleLarge, modifier = Modifier.padding(Spacing.lg))
 
@@ -102,6 +109,12 @@ fun MoreScreen(vm: AppViewModel, navigate: (Route) -> Unit, modifier: Modifier, 
         SettingRow(AppIcons.Category, stringResource(R.string.categories), stringResource(R.string.categories_sub), onClick = { navigate(Route.Categories) })
         SettingRow(AppIcons.Shield, stringResource(R.string.warranties), stringResource(R.string.warranties_sub), onClick = { navigate(Route.Warranties) })
         SettingRow(AppIcons.PieChart, stringResource(R.string.goals), stringResource(R.string.goals_sub), onClick = { navigate(Route.Goals) })
+        SettingRow(AppIcons.Calendar, stringResource(R.string.trip_budgets), stringResource(R.string.trip_budgets_sub), onClick = { navigate(Route.Trips) })
+        SettingRow(AppIcons.Calendar, stringResource(R.string.card_cycle), stringResource(R.string.card_cycle_sub), onClick = { navigate(Route.CardCycles) })
+        SettingRow(AppIcons.Money, stringResource(R.string.installments), stringResource(R.string.installments_sub), onClick = { navigate(Route.Installments) })
+        SettingRow(AppIcons.Wallet, stringResource(R.string.jamaiya), stringResource(R.string.jamaiya_sub), onClick = { navigate(Route.Jamaiya) })
+        SettingRow(AppIcons.Repeat, stringResource(R.string.subscriptions), stringResource(R.string.subscriptions_sub), onClick = { navigate(Route.Subscriptions) })
+        SettingRow(AppIcons.Book, stringResource(R.string.shopping_lists), stringResource(R.string.shopping_lists_sub), onClick = { navigate(Route.ShoppingLists) })
         SettingRow(AppIcons.Wallet, stringResource(R.string.debts), stringResource(R.string.debts_sub), onClick = { navigate(Route.Debts) })
         SettingRow(AppIcons.Repeat, stringResource(R.string.repeating), stringResource(R.string.repeating_sub), onClick = { navigate(Route.Recurring) })
         val dupCount = vm.dupGroups.collectAsStateWithLifecycle().value.size
@@ -112,6 +125,18 @@ fun MoreScreen(vm: AppViewModel, navigate: (Route) -> Unit, modifier: Modifier, 
         SectionTitle(stringResource(R.string.section_alerts))
         SwitchRow(Icons.Filled.Notifications, stringResource(R.string.budget_alerts), stringResource(R.string.budget_alerts_sub), s.budgetAlerts) { v -> vm.updateSettings { it.copy(budgetAlerts = v) } }
         SwitchRow(Icons.Filled.Notifications, stringResource(R.string.spike_alerts), stringResource(R.string.spike_alerts_sub), s.spikeAlerts) { v -> vm.updateSettings { it.copy(spikeAlerts = v) } }
+        SettingRow(
+            AppIcons.Calendar, stringResource(R.string.payday_day),
+            if (s.paydayDay == 0) stringResource(R.string.payday_unset) else s.paydayDay.toString(),
+            onClick = { dialog = "payday" },
+        )
+        SettingRow(
+            AppIcons.Money, stringResource(R.string.planned_savings), Fmt.money(s.plannedSavings, s),
+            onClick = { dialog = "savings" },
+        )
+        SwitchRow(
+            Icons.Filled.Notifications, stringResource(R.string.safe_to_spend_notify), stringResource(R.string.safe_to_spend_notify_sub), s.safeToSpendNotify,
+        ) { v -> vm.updateSettings { it.copy(safeToSpendNotify = v) }; refreshSafeToSpend() }
 
         SectionTitle(stringResource(R.string.section_backup))
         SettingRow(AppIcons.Upload, stringResource(R.string.set_backup_restore), stringResource(R.string.set_backup_restore_sub), onClick = { navigate(Route.Backup) })
@@ -179,9 +204,20 @@ fun MoreScreen(vm: AppViewModel, navigate: (Route) -> Unit, modifier: Modifier, 
             s.dupWindowHours.toString(), onDismiss = { dialog = null },
         ) { v -> vm.updateSettings { it.copy(dupWindowHours = v.toInt()) } }
         "theme" -> ChoiceDialog(
-            stringResource(R.string.theme), listOf("dark" to themeLabel("dark"), "light" to themeLabel("light"), "system" to themeLabel("system")), s.theme,
+            stringResource(R.string.theme), listOf("dark" to themeLabel("dark"), "gold" to themeLabel("gold"), "light" to themeLabel("light"), "system" to themeLabel("system")), s.theme,
             onDismiss = { dialog = null },
         ) { t -> vm.updateSettings { it.copy(theme = t) } }
+        "payday" -> ChoiceDialog(
+            stringResource(R.string.payday_day),
+            listOf("0" to stringResource(R.string.payday_unset)) + (1..31).map { it.toString() to it.toString() },
+            s.paydayDay.toString(),
+            onDismiss = { dialog = null },
+        ) { v -> vm.updateSettings { it.copy(paydayDay = v.toInt()) }; refreshSafeToSpend() }
+        "savings" -> AmountInputDialog(
+            stringResource(R.string.planned_savings), s.plannedSavings, s,
+            onDismiss = { dialog = null },
+            onSave = { v -> vm.updateSettings { it.copy(plannedSavings = v) }; refreshSafeToSpend() },
+        )
         "update" -> UpdateCheckDialog(
             checking = updateChecking,
             result = updateResult,
@@ -192,7 +228,14 @@ fun MoreScreen(vm: AppViewModel, navigate: (Route) -> Unit, modifier: Modifier, 
 }
 
 @Composable
-private fun themeLabel(t: String) = stringResource(when (t) { "light" -> R.string.theme_light; "system" -> R.string.theme_system; else -> R.string.theme_dark })
+private fun themeLabel(t: String) = stringResource(themeLabelRes(t))
+
+internal fun themeLabelRes(t: String) = when (t) {
+    "gold" -> R.string.theme_gold
+    "light" -> R.string.theme_light
+    "system" -> R.string.theme_system
+    else -> R.string.theme_dark
+}
 
 @Composable
 fun ChoiceDialog(title: String, options: List<Pair<String, String>>, selected: String, onDismiss: () -> Unit, onSelect: (String) -> Unit) {

@@ -34,7 +34,7 @@ object Repeat {
 /** Amounts are stored as Long in thousandths of the currency unit (e.g. 4.300 OMR = 4300). */
 @Entity(
     tableName = "transactions",
-    indices = [Index("dateTime"), Index("accountId"), Index("categoryId"), Index(value = ["smsHash"], unique = true), Index(value = ["uuid"], unique = true)],
+    indices = [Index("dateTime"), Index("accountId"), Index("categoryId"), Index("tripId"), Index(value = ["smsHash"], unique = true), Index(value = ["uuid"], unique = true)],
 )
 data class Txn(
     @PrimaryKey(autoGenerate = true) val id: Long = 0,
@@ -61,6 +61,8 @@ data class Txn(
     @ColumnInfo(defaultValue = "0") val updatedAt: Long = System.currentTimeMillis(),
     /** Shared id of the parts of one purchase split across categories (2.9.0); null = not split. Each part is a normal row. */
     @ColumnInfo(defaultValue = "NULL") val splitGroup: String? = null,
+    /** Optional trip budget envelope (3.0); null = not linked to a trip. */
+    @ColumnInfo(defaultValue = "NULL") val tripId: Long? = null,
 )
 
 /**
@@ -119,6 +121,10 @@ data class Account(
     @ColumnInfo(defaultValue = "0") val hidden: Boolean = false,
     /** Soft-deleted (restorable). Null = active. Past transactions stay attached. */
     @ColumnInfo(defaultValue = "NULL") val deletedAt: Long? = null,
+    /** Card/loan statement closing day (1–31, 0 = unset); see [CardCycle]. */
+    @ColumnInfo(defaultValue = "0") val statementDay: Int = 0,
+    /** Card/loan payment due day (1–31, 0 = unset); see [CardCycle]. */
+    @ColumnInfo(defaultValue = "0") val dueDay: Int = 0,
 ) {
     val isDeleted: Boolean get() = deletedAt != null
 }

@@ -14,9 +14,9 @@
 
 ### [⬇️ تحميل التطبيق (APK)](https://github.com/al3nkboot/masarifi/releases)
 
-الإصدار الحالي **2.8.0** — بنسختين:
+الإصدار الحالي **3.0.0** — بنسختين:
 
-| | النسخة الكاملة `masarifi-v2.8.0.apk` | بدون الرسائل `masarifi-v2.8.0-nosms.apk` |
+| | النسخة الكاملة `masarifi-v3.0.0.apk` | بدون الرسائل `masarifi-v3.0.0-nosms.apk` |
 |---|---|---|
 | قراءة رسائل البنك وتسجيل المصاريف تلقائياً | ✅ | ❌ (إدخال يدوي) |
 | صلاحية الرسائل SMS | تطلبها | لا تطلبها أبداً |
@@ -25,6 +25,79 @@
 **Two editions / نسختان:** *Full* reads bank SMS to log expenses automatically; *No-SMS* has no SMS permission at all (manual entry). Both share the same package and data, so installing one replaces the other and keeps your data. / النسختان بنفس الحزمة والبيانات: تثبيت واحدة يستبدل الأخرى وتبقى بياناتك.
 
 <img src="docs/images/v250/01_warranty_list_ar_dark.png" width="24%" alt="الضمانات"> <img src="docs/images/v250/03_warranty_detail_ar_light.png" width="24%" alt="تفاصيل الضمان"> <img src="docs/images/v250/02_warranty_edit_ar_dark.png" width="24%" alt="إضافة ضمان">
+
+### الجديد في 3.0.0
+
+<div dir="rtl">
+
+- **تقدر تصرف اليوم:** حدّد يوم الراتب والمدخرات المخططة، ويظهر لك مبلغ آمن للصرف حتى يوم الراتب في الصفحة الرئيسية وسطر في ودجت الفواتير وإشعار اختياري مطفي افتراضياً.
+- **قوائم التسوق:** أضف عناصر بسعر اختياري، وعلّم اللي شريته، ثم احفظ القائمة كاملة كمصروف واحد وتنفرغ، وتقدر ترجع تستخدمها.
+- **إضافة سريعة:** جملة واحدة بالعربي أو الإنجليزي مع معاينة قبل الحفظ، وبلاط في الإعدادات السريعة.
+- **اشتراكات:** اكتشاف تلقائي من المصروفات المتكررة، مع التكلفة السنوية وتنبيه عند ارتفاع السعر.
+- **ميزانيات السفر:** ميزانية لكل رحلة، وربط مصاريفها بها، والمصروف مقابل المتبقي.
+- **«الثيم الذهبي»:** ثيم اختياري جديد.
+- **دورة كشف البطاقة:** يوم إغلاق الكشف ويوم الاستحقاق، مع مجموع الدورة والدفع القادم.
+- **الأقساط:** المبلغ الكلي والقسط الشهري وعدد الأشهر، وتتابع المبلغ المتبقي، وتسجّل القسط كمصروف.
+- **الجمعية:** المساهمة الشهرية وعدد الأعضاء ودور الاستلام، مع متابعة الأشهر المدفوعة وحالة الاستلام.
+- **قراءة الإيصالات على الجهاز:** من صورة الإيصال عبر الكاميرا أو المعرض، وبدون إنترنت، وتملأ المبلغ والتاريخ واسم المتجر والملاحظة للمراجعة قبل الحفظ.
+- **أخف وأحدث:** تطبيق أصغر يدعم الأجهزة الحديثة ذات المعمارية ٦٤ بت فقط.
+- **البيانات:** الجديد داخل النسخة الاحتياطية (وقوائم التسوق محلية فقط)، وبياناتك القديمة تبقى كما هي بعد التحديث.
+
+</div>
+
+**What's new:** a safe-to-spend amount until payday, shown on the home card, the bills widget and an optional pinned notification (off by default) · reusable local shopping lists with optional prices, check-off and one-expense save · one-sentence quick add in Arabic or English with preview, plus a Quick Settings tile · subscriptions inferred from recurring expenses with a yearly cost and a price-rise alert · trip budgets linked to their expenses, in the app currency · an optional «Gold theme» · card statement cycle with close and due days plus the cycle total and next payment · installments with the total, monthly payment and remaining amount, and a payment logged as an expense · جمعية circles with the monthly contribution, member count, payout turn, paid months and received status · on-device receipt OCR from a camera or gallery photo with no internet, filling the amount, date and merchant/note for review before saving · new data included in the JSON backup (shopping lists stay local) · a smaller app that supports modern 64-bit devices only · existing data is kept.
+
+### الجديد في 3.0.0-beta3
+
+<div dir="rtl">
+
+- **دورة كشف البطاقة:** حدّد يوم إغلاق الكشف ويوم الاستحقاق، ويظهر لك مجموع الدورة والدفع القادم.
+- **الأقساط:** المبلغ الكلي والقسط الشهري وعدد الأشهر، وتابع المبلغ المتبقي، وسجّل القسط كمصروف.
+- **الجمعية:** المساهمة الشهرية وعدد الأعضاء ودور الاستلام، مع تتبع الأشهر المدفوعة وحالة الاستلام.
+- **قراءة الإيصالات على الجهاز:** من صورة الإيصال (الكاميرا أو المعرض) عبر التعرف على النص على الجهاز بدون إنترنت، ويملأ المبلغ والتاريخ واسم المتجر/الملاحظة للمراجعة قبل الحفظ.
+- **البيانات:** Room v15 إضافي (أيام البطاقة في الحسابات + installment_plans + jamaiya)، والجديد داخل النسخة الاحتياطية JSON، وبياناتك القديمة كلها كما هي.
+
+</div>
+
+**What's new:** card statement cycle with close and due days, cycle total and next payment · installments with the total, monthly payment, remaining months/amount, and a payment logged as an expense · جمعية circles with the monthly contribution, member count, payout turn, paid months and received status · on-device receipt OCR from a camera or gallery photo that fills the amount, date and merchant/note for review before saving · Room v15 is additive (card days on accounts plus installment_plans and jamaiya) and the new tables are included in JSON backup; existing data is kept.
+
+### الجديد في 3.0.0-beta2
+
+<div dir="rtl">
+
+- **اشتراكات:** اكتشاف تلقائي من المصروفات المتكررة، مع التكلفة السنوية وتنبيه عند ارتفاع السعر.
+- **ميزانيات السفر:** ميزانية للرحلة، وربط المصروفات بها، والمصروف مقابل المتبقي — بعملة التطبيق فقط.
+- **«الثيم الذهبي»:** ثيم اختياري جديد مستوحى من مواقيتي.
+
+</div>
+
+**What's new:** subscriptions detected from recurring expenses with a yearly cost and a price-rise alert · travel budgets with a trip budget, linked expenses and spent-vs-remaining in the app currency · an optional «Gold theme» inspired by Mawaqiti.
+
+### الجديد في 3.0.0-beta1
+
+<div dir="rtl">
+
+- **تقدر تصرف اليوم:** يوم الراتب، والمدخرات المخططة، وبطاقة في الصفحة الرئيسية، وسطر في ودجت الفواتير، وإشعار مثبّت اختياري مطفي افتراضياً.
+- **قوائم التسوق:** عناصر بسعر اختياري، وتعليم العناصر، ثم حفظ القائمة كمصروف واحد وتفريغها.
+- **إضافة سريعة:** جملة واحدة عربي/إنجليزي، مع معاينة ثم حفظ، وبلاط في الإعدادات السريعة.
+- قوائم التسوق محلية فقط (ما تدخل النسخة الاحتياطية أو المزامنة)، وبياناتك القديمة كما هي (Room v13 إضافي).
+
+</div>
+
+**What's new:** a safe-to-spend daily amount from your payday day and planned savings, shown on the home card, the bills widget and an optional pinned notification (off by default) · local shopping lists with optional prices, check-off, one-expense save and clear · one-sentence quick add in Arabic or English with preview, plus a Quick Settings tile.
+
+### الجديد في 2.9.0
+
+<div dir="rtl">
+
+- **قفل التطبيق:** رمز سري مع البصمة أو قفل الجوال، ينقفل عند فتح التطبيق أو بعد نص دقيقة في الخلفية، ومطفي إلا إذا شغلته.
+- **صورة الفاتورة:** أرفق صورة من الكاميرا أو المعرض مع أي عملية، مع التكبير والحذف، وتدخل في النسخة الاحتياطية.
+- **تقسيم المشتريات:** وزّع فاتورة واحدة على أكثر من فئة، ومجموع الأجزاء يساوي المبلغ الكلي.
+- **توقع الرصيد:** بطاقة في تبويب الميزانية تبين رصيدك المتوقع آخر الشهر.
+
+</div>
+
+**What's new:** an optional app lock with PIN/biometric/device lock · receipt photos from camera or gallery (backed up) · split a purchase across categories · an end-of-month projected balance card.
 
 ### الجديد في 2.8.0
 

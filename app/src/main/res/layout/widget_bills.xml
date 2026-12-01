@@ -26,5 +26,7 @@
         <TextView android:id="@+id/w_amount3" android:layout_width="wrap_content" android:layout_height="wrap_content" android:textColor="#ECECEE" android:textSize="13sp" android:textStyle="bold" />
     </LinearLayout>
     <View android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1" />
+    <TextView android:id="@+id/w_safe" android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:paddingBottom="2dp" android:textColor="#8E8F95" android:textSize="11sp" android:visibility="gone" />
     <TextView android:id="@+id/w_total" android:layout_width="match_parent" android:layout_height="wrap_content" android:textColor="#F25C54" android:textSize="12sp" />
 </LinearLayout>

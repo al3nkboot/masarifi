@@ -20,10 +20,10 @@ import java.time.YearMonth
 
 /** Pure widget content (testable). */
 data class WidgetRow(val name: String, val amount: String, val when_: String, val overdue: Boolean)
-data class WidgetData(val rows: List<WidgetRow>, val monthTotal: String, val empty: Boolean)
+data class WidgetData(val rows: List<WidgetRow>, val monthTotal: String, val empty: Boolean, val safeLine: String? = null)
 
 object BillsWidgetModel {
-    fun build(ctx: Context, bills: List<Bill>, today: LocalDate, fmt: (Long) -> String): WidgetData {
+    fun build(ctx: Context, bills: List<Bill>, today: LocalDate, safeDaily: Long? = null, fmt: (Long) -> String): WidgetData {
         val rows = BillLogic.nextBills(bills, 3).map { b ->
             val d = BillLogic.daysLeft(b, today)
             val w = when {
@@ -34,7 +34,10 @@ object BillsWidgetModel {
             WidgetRow(b.name, fmt(b.amount), w, d < 0)
         }
         val total = BillLogic.upcomingInMonth(bills, today, YearMonth.from(today)).sumOf { it.amount }
-        return WidgetData(rows, ctx.getString(R.string.widget_month_total, fmt(total)), rows.isEmpty())
+        return WidgetData(
+            rows, ctx.getString(R.string.widget_month_total, fmt(total)), rows.isEmpty(),
+            safeDaily?.let { ctx.getString(R.string.widget_safe_to_spend, fmt(it)) },
+        )
     }
 }
 
@@ -58,13 +61,17 @@ class BillsWidget : AppWidgetProvider() {
             val app = context.app
             val s = app.settings.current
             val res = LocalizedRes.of(context, s.arabic)
-            val data = BillsWidgetModel.build(res, app.repository.billDao.all(), LocalDate.now()) { Money.format(it, s.currencyInfo, s.arabic) }
+            val today = LocalDate.now()
+            val plan = if (s.paydayDay > 0) runCatching { app.repository.safeToSpendPlan(today) }.getOrNull() else null
+            val data = BillsWidgetModel.build(res, app.repository.billDao.all(), today, plan?.takeIf { it.enabled }?.daily) { Money.format(it, s.currencyInfo, s.arabic) }
             val open = PendingIntent.getActivity(context, 7, Intent(context, MainActivity::class.java).putExtra(MainActivity.EXTRA_OPEN_BILLS, true)
                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP), PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
             for (id in ids) {
                 val v = RemoteViews(context.packageName, R.layout.widget_bills)
                 v.setTextViewText(R.id.w_title, res.getString(R.string.widget_title))
                 v.setTextViewText(R.id.w_total, if (data.empty) res.getString(R.string.bill_empty_short) else data.monthTotal)
+                v.setViewVisibility(R.id.w_safe, if (data.safeLine == null) android.view.View.GONE else android.view.View.VISIBLE)
+                if (data.safeLine != null) v.setTextViewText(R.id.w_safe, data.safeLine)
                 for (i in 0 until 3) {
                     val r = data.rows.getOrNull(i)
                     v.setViewVisibility(ROW[i], if (r == null) android.view.View.GONE else android.view.View.VISIBLE)

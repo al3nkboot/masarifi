@@ -50,10 +50,12 @@ class SelectionDeleteUndoTest {
         val original = seed()
         rule.waitUntil(5_000) { rule.onAllNodesWithText("قهوة").fetchSemanticsNodes().isNotEmpty() }
 
-        rule.onNodeWithText("قهوة").performTouchInput { longClick() }
+        // Start on a row above the centred FAB: with the 3.0 home header expanded, "قهوة" sits
+        // behind the FAB and the long-press would open the add screen instead of selecting.
+        rule.onNodeWithText("LULU").performTouchInput { longClick() }
         rule.onNodeWithText("1 محدد").assertExists()
+        rule.onNodeWithText("قهوة").performClick()
         rule.onNodeWithText("غداء").performClick()
-        rule.onNodeWithText("LULU").performClick()
         rule.onNodeWithText("3 محدد").assertExists()
         rule.onNodeWithText("قهوة").performClick() // toggle off
         rule.onNodeWithText("2 محدد").assertExists()

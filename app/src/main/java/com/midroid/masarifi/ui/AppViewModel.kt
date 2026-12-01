@@ -17,11 +17,20 @@ import com.midroid.masarifi.data.DebtDirection
 import com.midroid.masarifi.data.DebtLogic
 import com.midroid.masarifi.data.DebtSettlement
 import com.midroid.masarifi.data.GoalContribution
+import com.midroid.masarifi.data.InstallmentPlan
+import com.midroid.masarifi.data.Installments
+import com.midroid.masarifi.data.Jamaiya
+import com.midroid.masarifi.data.JamaiyaLogic
 import com.midroid.masarifi.data.MerchantRule
 import com.midroid.masarifi.data.Recurring
 import com.midroid.masarifi.data.SavingsGoal
+import com.midroid.masarifi.data.ShoppingItem
+import com.midroid.masarifi.data.ShoppingList
+import com.midroid.masarifi.data.ShoppingTotals
+import com.midroid.masarifi.data.Trip
 import com.midroid.masarifi.data.Txn
 import com.midroid.masarifi.data.TxnType
+import com.midroid.masarifi.analysis.SubscriptionInference
 import com.midroid.masarifi.data.backup.BackupCodec
 import com.midroid.masarifi.data.backup.BackupData
 import com.midroid.masarifi.data.backup.BackupFormatException
@@ -35,6 +44,7 @@ import com.midroid.masarifi.data.mm.MoneyManagerParser
 import com.midroid.masarifi.data.dup.DupGroup
 import com.midroid.masarifi.data.dup.DuplicateDetector
 import com.midroid.masarifi.sms.SmsImporter
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.first
@@ -94,6 +104,10 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
     val settings: StateFlow<AppSettings> = settingsStore.state
 
     val txns: StateFlow<List<Txn>> = repo.txnDao.observeAll().stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
+    /** Subscriptions inferred from the expense history (read-only; see [SubscriptionInference]). */
+    val subscriptions: StateFlow<List<SubscriptionInference.Subscription>> =
+        txns.map { list -> SubscriptionInference.infer(list.map { SubscriptionInference.Charge.of(it) }) }
+            .stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
     /** Every account, including soft-deleted ones (needed so transaction labels keep the original name). */
     val allAccounts: StateFlow<List<Account>> = repo.accountDao.observeAll().stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
     /** Active accounts (not in the deleted bin). Hidden accounts stay in this list. */
@@ -173,6 +187,93 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
         goalDao.deleteContribution(c.id)
     }
 
+    // ---------------- shopping lists (feature b, local only) ----------------
+    val shoppingLists: StateFlow<List<ShoppingList>> = repo.shoppingDao.observeLists().stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
+    fun shoppingItems(listId: Long): Flow<List<ShoppingItem>> = repo.shoppingDao.observeItems(listId)
+
+    fun saveShoppingList(l: ShoppingList) = viewModelScope.launch(Dispatchers.IO) {
+        if (l.id == 0L) repo.shoppingDao.insertList(l) else repo.shoppingDao.updateList(l)
+    }
+    fun deleteShoppingList(l: ShoppingList) = viewModelScope.launch(Dispatchers.IO) { repo.shoppingDao.deleteList(l.id) }
+    fun saveShoppingItem(i: ShoppingItem) = viewModelScope.launch(Dispatchers.IO) {
+        if (i.id == 0L) repo.shoppingDao.insertItem(i) else repo.shoppingDao.updateItem(i)
+    }
+    fun deleteShoppingItem(i: ShoppingItem) = viewModelScope.launch(Dispatchers.IO) { repo.shoppingDao.deleteItem(i) }
+
+    // ---------------- trip budgets («ميزانيات السفر», feature 2) ----------------
+    val trips: StateFlow<List<Trip>> = repo.tripDao.observeAll().stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
+    fun saveTrip(t: Trip) = viewModelScope.launch(Dispatchers.IO) {
+        if (t.id == 0L) repo.tripDao.insert(t) else repo.tripDao.update(t)
+    }
+    fun deleteTrip(t: Trip) = viewModelScope.launch(Dispatchers.IO) {
+        repo.inTransaction { repo.tripDao.clearTransactions(t.id); repo.tripDao.delete(t.id) }
+    }
+
+    // ---------------- installments + جمعية (feature 1) ----------------
+    val installmentPlans: StateFlow<List<InstallmentPlan>> =
+        repo.installmentDao.observeAll().stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
+    val jamaiya: StateFlow<List<Jamaiya>> =
+        repo.jamaiyaDao.observeAll().stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
+
+    fun saveInstallment(p: InstallmentPlan) = viewModelScope.launch(Dispatchers.IO) {
+        if (p.id == 0L) repo.installmentDao.insert(p) else repo.installmentDao.update(p)
+    }
+    fun deleteInstallment(p: InstallmentPlan) = viewModelScope.launch(Dispatchers.IO) { repo.installmentDao.delete(p.id) }
+
+    /** Records one monthly EXPENSE payment on the plan's account (or the first active account) and advances [InstallmentPlan.paidCount]. */
+    fun payInstallment(p: InstallmentPlan) = viewModelScope.launch(Dispatchers.IO) {
+        repo.inTransaction {
+            val plan = repo.installmentDao.get(p.id) ?: return@inTransaction
+            if (!Installments.canPay(plan)) return@inTransaction
+            val accounts = repo.accountDao.all().filter { it.deletedAt == null }
+            val accountId = plan.accountId?.takeIf { id -> accounts.any { it.id == id } }
+                ?: accounts.firstOrNull { !it.hidden }?.id ?: accounts.firstOrNull()?.id ?: return@inTransaction
+            repo.saveTxn(
+                Txn(type = TxnType.EXPENSE, amount = plan.monthlyAmount, accountId = accountId, categoryId = plan.categoryId,
+                    note = plan.name, dateTime = System.currentTimeMillis()),
+            )
+            repo.installmentDao.update(plan.copy(paidCount = plan.paidCount + 1))
+        }
+    }
+
+    fun saveJamaiya(j: Jamaiya) = viewModelScope.launch(Dispatchers.IO) {
+        if (j.id == 0L) repo.jamaiyaDao.insert(j) else repo.jamaiyaDao.update(j)
+    }
+    fun deleteJamaiya(j: Jamaiya) = viewModelScope.launch(Dispatchers.IO) { repo.jamaiyaDao.delete(j.id) }
+
+    /** Marks one contribution month paid, optionally recording it as an EXPENSE on the first active account. */
+    fun payJamaiya(j: Jamaiya, monthIndex: Int, withExpense: Boolean) = viewModelScope.launch(Dispatchers.IO) {
+        repo.inTransaction {
+            val row = repo.jamaiyaDao.get(j.id) ?: return@inTransaction
+            if (JamaiyaLogic.isPaid(row.paidMonths, monthIndex)) return@inTransaction
+            if (withExpense) {
+                val account = repo.accountDao.all().firstOrNull { it.deletedAt == null && !it.hidden }
+                    ?: repo.accountDao.all().firstOrNull { it.deletedAt == null } ?: return@inTransaction
+                repo.saveTxn(
+                    Txn(type = TxnType.EXPENSE, amount = row.monthlyAmount, accountId = account.id,
+                        note = row.name, dateTime = System.currentTimeMillis()),
+                )
+            }
+            repo.jamaiyaDao.update(row.copy(paidMonths = JamaiyaLogic.markPaid(row.paidMonths, monthIndex)))
+        }
+    }
+
+    /** Records the list total as one expense, then empties the list (the list itself stays). */
+    fun saveShoppingAsExpense(list: ShoppingList, categoryId: Long?, accountId: Long) = viewModelScope.launch(Dispatchers.IO) {
+        val res = com.midroid.masarifi.work.LocalizedRes.of(getApplication(), settings.value.arabic)
+        val total = ShoppingTotals.expense(repo.shoppingDao.items(list.id))
+        if (total <= 0) {
+            message(res.getString(com.midroid.masarifi.R.string.shopping_nothing_to_save))
+            return@launch
+        }
+        repo.saveTxn(
+            Txn(type = TxnType.EXPENSE, amount = total, accountId = accountId, categoryId = categoryId, note = list.name, dateTime = System.currentTimeMillis()),
+            null,
+        )
+        repo.shoppingDao.clearItems(list.id)
+        message(res.getString(com.midroid.masarifi.R.string.shopping_saved))
+    }
+
     fun saveDebt(d: Debt) = viewModelScope.launch(Dispatchers.IO) {
         val x = d.copy(updatedAt = System.currentTimeMillis())
         if (x.id == 0L) debtDao.insertDebt(x) else debtDao.updateDebt(x)
@@ -250,6 +351,9 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
 
     /** Set by the widget / a bill notification: switch to the bills tab. */
     val openBills = MutableStateFlow(false)
+
+    /** Set by the Quick Settings tile: open the one-sentence quick add sheet. */
+    val openQuickAdd = MutableStateFlow(false)
 
     val bills: StateFlow<List<com.midroid.masarifi.bills.Bill>> = repo.billDao.observeAll().stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
     val billPayments: StateFlow<List<com.midroid.masarifi.bills.BillPayment>> = repo.billDao.observePayments().stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
@@ -686,20 +790,21 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
         if (ok) message(done)
     }
 
-    fun balances(accounts: List<Account>, txns: List<Txn>): List<AccountBalance> {
-        val delta = HashMap<Long, Long>()
-        for (t in txns) {
-            when (t.type) {
-                TxnType.INCOME -> delta[t.accountId] = (delta[t.accountId] ?: 0) + t.amount
-                TxnType.EXPENSE -> delta[t.accountId] = (delta[t.accountId] ?: 0) - t.amount
-                TxnType.TRANSFER -> {
-                    delta[t.accountId] = (delta[t.accountId] ?: 0) - t.amount
-                    t.toAccountId?.let { delta[it] = (delta[it] ?: 0) + t.amount }
-                }
-            }
-        }
-        return accounts.map { AccountBalance(it, it.initialBalance + (delta[it.id] ?: 0)) }
-    }
+    fun balances(accounts: List<Account>, txns: List<Txn>): List<AccountBalance> =
+        com.midroid.masarifi.data.accountBalances(accounts, txns).map { AccountBalance(it.first, it.second) }
+
+    /** Safe-to-spend plan from the same balances as the forecast card, current bills and settings. */
+    fun safeToSpendPlan(today: java.time.LocalDate = today(), now: Long = System.currentTimeMillis()): com.midroid.masarifi.analysis.SafeToSpend.Plan =
+        com.midroid.masarifi.analysis.SafeToSpend.plan(
+            current = com.midroid.masarifi.data.NetWorthCalc.compute(balances(accounts.value, txns.value).map { it.account to it.balance }).net,
+            rules = recurring.value,
+            bills = bills.value,
+            plannedSavings = settings.value.plannedSavings,
+            paydayDay = settings.value.paydayDay,
+            today = today,
+            now = now,
+            advance = ::advance,
+        )
 
     fun scanInbox(doneText: (SmsImporter.ScanResult) -> String) {
         if (scanning.value) return

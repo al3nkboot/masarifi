@@ -178,6 +178,9 @@ interface RecurringDao {
     @Query("SELECT * FROM recurring ORDER BY nextDate")
     fun observeAll(): Flow<List<Recurring>>
 
+    @Query("SELECT * FROM recurring ORDER BY nextDate")
+    suspend fun all(): List<Recurring>
+
     @Query("SELECT * FROM recurring WHERE active = 1 AND nextDate <= :now")
     suspend fun due(now: Long): List<Recurring>
 

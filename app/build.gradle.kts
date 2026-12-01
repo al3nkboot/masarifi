@@ -28,8 +28,11 @@ android {
         applicationId = "com.midroid.masarifi"
         minSdk = 26
         targetSdk = 35
-        versionCode = 27
-        versionName = "2.9.0"
+        versionCode = 31
+        versionName = "3.0.0"
+        ndk {
+            abiFilters += "arm64-v8a"
+        }
     }
 
     signingConfigs {
@@ -104,6 +107,8 @@ dependencies {
     implementation(libs.androidx.biometric)
     // biometric 1.1.0 pulls fragment 1.2.x, which breaks Compose activity-result launchers on a FragmentActivity
     implementation(libs.androidx.fragment)
+    // Bundled on-device receipt OCR (no cloud / no Play-services model download)
+    implementation(libs.mlkit.text.recognition)
     debugImplementation(libs.androidx.ui.tooling)
     testImplementation(libs.junit)
     testImplementation(libs.robolectric)

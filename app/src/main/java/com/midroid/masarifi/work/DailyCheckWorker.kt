@@ -5,6 +5,7 @@ import androidx.work.CoroutineWorker
 import androidx.work.WorkerParameters
 import com.midroid.masarifi.analysis.BudgetStatus
 import com.midroid.masarifi.analysis.Insights
+import com.midroid.masarifi.analysis.SubscriptionInference
 import com.midroid.masarifi.app
 import com.midroid.masarifi.data.TxnType
 import com.midroid.masarifi.util.Money
@@ -78,10 +79,48 @@ class DailyCheckWorker(context: Context, params: WorkerParameters) : CoroutineWo
                 )
             }
         }
+        // ---- inferred subscription price rises (once per merchant + latest charge date) ----
+        val subscriptions = SubscriptionInference.infer(repo.txnDao.all().map { SubscriptionInference.Charge.of(it) })
+        for (sub in subscriptions) {
+            if (!sub.risen) continue
+            val key = "sub_rise_${sub.name.lowercase()}_${sub.lastDate}"
+            if (settings.flag(key)) continue
+            settings.setFlag(key)
+            Notifier.show(
+                ctx, Notifier.CH_INSIGHTS, 4200 + (sub.name.lowercase().hashCode() and 0x3FF),
+                res.getString(com.midroid.masarifi.R.string.subs_alert_title),
+                res.getString(com.midroid.masarifi.R.string.subs_alert_text, sub.name, fmt(sub.previousAmount), fmt(sub.latestAmount)),
+            )
+        }
+        runCatching { refreshSafeToSpendNotification(ctx) }
         return Result.success()
     }
 
     companion object {
         const val TAG_QUICK = "quick_check"
+
+        /** Posts / updates the optional pinned safe-to-spend line; cancels it when off or payday is unset. */
+        suspend fun refreshSafeToSpendNotification(ctx: Context) {
+            val app = ctx.app
+            val s = app.settings.current
+            if (!s.safeToSpendNotify || s.paydayDay < 1) {
+                Notifier.cancel(ctx, Notifier.ID_SAFE)
+                return
+            }
+            val plan = app.repository.safeToSpendPlan()
+            if (!plan.enabled) {
+                Notifier.cancel(ctx, Notifier.ID_SAFE)
+                return
+            }
+            val res = LocalizedRes.of(ctx, s.arabic)
+            Notifier.showOngoing(
+                ctx, Notifier.CH_SAFE, Notifier.ID_SAFE,
+                res.getString(com.midroid.masarifi.R.string.safe_to_spend_today),
+                res.getString(
+                    com.midroid.masarifi.R.string.safe_to_spend_notify_text,
+                    Money.format(plan.daily, s.currencyInfo, s.arabic), plan.daysLeft,
+                ),
+            )
+        }
     }
 }

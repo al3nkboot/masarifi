@@ -34,5 +34,19 @@ val AppTypography = Typography(
     labelSmall = s(11, 16, FontWeight.Medium),
 )
 
+/** Amiri Bold (SIL OFL 1.1 — see assets/licenses/Amiri-OFL.txt), used by the gold theme only. */
+val AmiriBold = FontFamily(Font(R.font.amiri_bold, FontWeight.Bold))
+
+/** Gold theme keeps the app's type scale but gives large headings/amounts a serif voice. */
+val GoldTypography = AppTypography.run {
+    copy(
+        displaySmall = displaySmall.copy(fontFamily = AmiriBold),
+        headlineMedium = headlineMedium.copy(fontFamily = AmiriBold),
+        headlineSmall = headlineSmall.copy(fontFamily = AmiriBold),
+        titleLarge = titleLarge.copy(fontFamily = AmiriBold),
+        titleMedium = titleMedium.copy(fontFamily = AmiriBold),
+    )
+}
+
 /** Tabular figures so amounts line up in columns. */
 val Amount = TextStyle(fontFamily = PlexArabic, fontFeatureSettings = "tnum", fontWeight = FontWeight.SemiBold)

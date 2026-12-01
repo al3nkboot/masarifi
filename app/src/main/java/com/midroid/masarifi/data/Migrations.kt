@@ -197,6 +197,54 @@ object Migrations {
         }
     }
 
-    val ALL = arrayOf(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7, MIGRATION_7_8, MIGRATION_8_9, MIGRATION_9_10, MIGRATION_10_11, MIGRATION_11_12)
+    const val CREATE_SHOPPING_LISTS = "CREATE TABLE IF NOT EXISTS `shopping_lists` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, " +
+        "`name` TEXT NOT NULL, `createdAt` INTEGER NOT NULL)"
+    const val CREATE_SHOPPING_ITEMS = "CREATE TABLE IF NOT EXISTS `shopping_items` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, " +
+        "`listId` INTEGER NOT NULL, `name` TEXT NOT NULL, `price` INTEGER, `checked` INTEGER NOT NULL, `sortOrder` INTEGER NOT NULL, " +
+        "FOREIGN KEY(`listId`) REFERENCES `shopping_lists`(`id`) ON UPDATE NO ACTION ON DELETE CASCADE)"
+
+    /** 2.9.0 (v12) → 3.0.0-beta1 (v13): additive, local shopping lists + items. No existing table or row is touched. */
+    val MIGRATION_12_13 = object : Migration(12, 13) {
+        override fun migrate(db: SupportSQLiteDatabase) {
+            db.execSQL(CREATE_SHOPPING_LISTS)
+            db.execSQL(CREATE_SHOPPING_ITEMS)
+            db.execSQL("CREATE INDEX IF NOT EXISTS `index_shopping_items_listId` ON `shopping_items` (`listId`)")
+        }
+    }
+
+    const val CREATE_TRIPS = "CREATE TABLE IF NOT EXISTS `trips` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, " +
+        "`name` TEXT NOT NULL, `budget` INTEGER NOT NULL, `createdAt` INTEGER NOT NULL)"
+
+    /** 3.0.0-beta1 (v13) → 3.0.0-beta2 (v14): additive, trip budgets + transactions.tripId. */
+    val MIGRATION_13_14 = object : Migration(13, 14) {
+        override fun migrate(db: SupportSQLiteDatabase) {
+            db.execSQL("ALTER TABLE `transactions` ADD COLUMN `tripId` INTEGER DEFAULT NULL")
+            db.execSQL("CREATE INDEX IF NOT EXISTS `index_transactions_tripId` ON `transactions` (`tripId`)")
+            db.execSQL(CREATE_TRIPS)
+        }
+    }
+
+    /** 3.0.0-beta2 (v14) → v15: additive, card statement days + installment plans + جمعية. */
+    val MIGRATION_14_15 = object : Migration(14, 15) {
+        override fun migrate(db: SupportSQLiteDatabase) {
+            db.execSQL("ALTER TABLE `accounts` ADD COLUMN `statementDay` INTEGER NOT NULL DEFAULT 0")
+            db.execSQL("ALTER TABLE `accounts` ADD COLUMN `dueDay` INTEGER NOT NULL DEFAULT 0")
+            db.execSQL(
+                "CREATE TABLE IF NOT EXISTS `installment_plans` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `name` TEXT NOT NULL, " +
+                    "`total` INTEGER NOT NULL, `monthlyAmount` INTEGER NOT NULL, `months` INTEGER NOT NULL, `startDate` INTEGER NOT NULL, " +
+                    "`accountId` INTEGER, `categoryId` INTEGER, `paidCount` INTEGER NOT NULL, `createdAt` INTEGER NOT NULL)",
+            )
+            db.execSQL(
+                "CREATE TABLE IF NOT EXISTS `jamaiya` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `name` TEXT NOT NULL, " +
+                    "`monthlyAmount` INTEGER NOT NULL, `memberCount` INTEGER NOT NULL, `userTurn` INTEGER NOT NULL, " +
+                    "`startYearMonth` INTEGER NOT NULL, `paidMonths` TEXT NOT NULL, `createdAt` INTEGER NOT NULL)",
+            )
+        }
+    }
+
+    val ALL = arrayOf(
+        MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7, MIGRATION_7_8, MIGRATION_8_9,
+        MIGRATION_9_10, MIGRATION_10_11, MIGRATION_11_12, MIGRATION_12_13, MIGRATION_13_14, MIGRATION_14_15,
+    )
 }
 
