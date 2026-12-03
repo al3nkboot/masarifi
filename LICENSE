@@ -1,0 +1,15 @@
+Copyright (c) 2026 @Midroid5G. All rights reserved.
+
+This repository is published so people can download the official builds of the
+app and read how it works. Publishing it does not grant a licence.
+
+No permission is granted to copy, modify, merge, publish, distribute,
+sublicense, or sell this source code or the app, or to create derivative works
+from either, without prior written permission from the copyright holder.
+
+The official builds are distributed through this repository's releases page and
+should be downloaded from there only. Builds obtained elsewhere may have been
+modified and are not supported.
+
+Third-party libraries keep their own licences, listed in the app's "Open-source
+licences" screen and in the repository's licence notes.
