@@ -21,3 +21,4 @@ signing.properties
 *.pem
 .github/workflows/
 /out/
+dist/
