@@ -130,10 +130,11 @@ fun MoreScreen(vm: AppViewModel, navigate: (Route) -> Unit, modifier: Modifier, 
         SectionTitle(stringResource(R.string.section_alerts))
         SwitchRow(Icons.Filled.Notifications, stringResource(R.string.budget_alerts), stringResource(R.string.budget_alerts_sub), s.budgetAlerts) { v -> vm.updateSettings { it.copy(budgetAlerts = v) } }
         SwitchRow(Icons.Filled.Notifications, stringResource(R.string.spike_alerts), stringResource(R.string.spike_alerts_sub), s.spikeAlerts) { v -> vm.updateSettings { it.copy(spikeAlerts = v) } }
-        // Payday is set on the Transactions screen (the safe-to-spend card); this row only shows it.
+        // Payday drives the safe-to-spend card; this row opens the same picker so it can be changed or cleared here.
         SettingRow(
             AppIcons.Calendar, stringResource(R.string.payday_day),
             if (s.paydayDay == 0) stringResource(R.string.payday_unset) else s.paydayDay.toString(),
+            onClick = { dialog = "payday" },
         )
         SettingRow(
             AppIcons.Money, stringResource(R.string.planned_savings), Fmt.money(s.plannedSavings, s),
