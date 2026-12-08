@@ -685,6 +685,7 @@
     <string name="receipt_ocr_reading">جارٍ القراءة…</string>
     <string name="receipt_ocr_empty">لم نعثر على مبلغ أو تاريخ. أدخل التفاصيل يدوياً.</string>
     <string name="receipt_ocr_failed">تعذّرت قراءة الإيصال.</string>
+    <string name="receipt_ocr_needs_play">قراءة الإيصالات تحتاج خدمات Google Play لتنزيل نموذج القراءة مرة واحدة. تأكد من اتصالك بالإنترنت ثم أعد المحاولة.</string>
     <string name="split">تقسيم على عدة فئات</string>
     <string name="split_add_part">إضافة جزء</string>
     <string name="split_remaining">غير موزّع: %1$s</string>

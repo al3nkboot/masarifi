@@ -21,6 +21,14 @@ import java.io.File
  * this class; [ReceiptOcr] is the pure, testable part.
  */
 class ReceiptOcrScanner {
+    companion object {
+        /**
+         * True when ML Kit failed because the model could not be fetched or Play services are missing,
+         * as opposed to a photo it simply could not read. The caller shows a message about Play services.
+         */
+        fun isModelProblem(t: Throwable?): Boolean = t is com.google.mlkit.common.MlKitException
+    }
+
     suspend fun recognize(file: File): String = withContext(Dispatchers.IO) {
         val bitmap = BitmapFactory.decodeFile(file.absolutePath) ?: return@withContext ""
         try {

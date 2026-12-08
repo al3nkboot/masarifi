@@ -685,6 +685,7 @@
     <string name="receipt_ocr_reading">Reading…</string>
     <string name="receipt_ocr_empty">No amount or date found. Fill the details manually.</string>
     <string name="receipt_ocr_failed">Could not read the receipt.</string>
+    <string name="receipt_ocr_needs_play">Receipt reading needs Google Play services to download the recognition model once. Check your connection and try again.</string>
     <string name="split">Split across categories</string>
     <string name="split_add_part">Add part</string>
     <string name="split_remaining">Unassigned: %1$s</string>

@@ -107,8 +107,8 @@ dependencies {
     implementation(libs.androidx.biometric)
     // biometric 1.1.0 pulls fragment 1.2.x, which breaks Compose activity-result launchers on a FragmentActivity
     implementation(libs.androidx.fragment)
-    // Bundled on-device receipt OCR (no cloud / no Play-services model download)
-    // Installs a baseline profile when one is shipped (compiled ahead of time the moment the app starts).
+    // Receipt OCR: Play-services text recognition. Google Play services downloads the model (about 10 MB)
+    // on first use instead of shipping it in the APK; recognition still runs on the device, no photo upload.
     implementation(libs.androidx.profileinstaller)
     implementation(libs.mlkit.text.recognition)
     debugImplementation(libs.androidx.ui.tooling)
