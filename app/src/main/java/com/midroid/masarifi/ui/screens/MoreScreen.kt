@@ -94,7 +94,29 @@ fun MoreScreen(vm: AppViewModel, navigate: (Route) -> Unit, modifier: Modifier, 
     Column(modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
         Text(stringResource(R.string.tab_more), style = MaterialTheme.typography.titleLarge, modifier = Modifier.padding(Spacing.lg))
 
-        SectionTitle(stringResource(R.string.section_general))
+        // Planning: what the money is committed to.
+        SectionTitle(stringResource(R.string.section_planning))
+        SettingRow(AppIcons.PieChart, stringResource(R.string.goals), stringResource(R.string.goals_sub), onClick = { navigate(Route.Goals) })
+        SettingRow(AppIcons.Calendar, stringResource(R.string.trip_budgets), stringResource(R.string.trip_budgets_sub), onClick = { navigate(Route.Trips) })
+        SettingRow(AppIcons.Wallet, stringResource(R.string.jamaiya), stringResource(R.string.jamaiya_sub), onClick = { navigate(Route.Jamaiya) })
+        SettingRow(AppIcons.Money, stringResource(R.string.installments), stringResource(R.string.installments_sub), onClick = { navigate(Route.Installments) })
+        SettingRow(AppIcons.Repeat, stringResource(R.string.subscriptions), stringResource(R.string.subscriptions_sub), onClick = { navigate(Route.Subscriptions) })
+        SettingRow(AppIcons.Book, stringResource(R.string.shopping_lists), stringResource(R.string.shopping_lists_sub), onClick = { navigate(Route.ShoppingLists) })
+        SettingRow(AppIcons.Wallet, stringResource(R.string.debts), stringResource(R.string.debts_sub), onClick = { navigate(Route.Debts) })
+        SettingRow(AppIcons.Repeat, stringResource(R.string.repeating), stringResource(R.string.repeating_sub), onClick = { navigate(Route.Recurring) })
+
+        // Cards and messages: the SMS side of the app.
+        SectionTitle(stringResource(R.string.section_cards))
+        SettingRow(AppIcons.Calendar, stringResource(R.string.card_cycle), stringResource(R.string.card_cycle_sub), onClick = { navigate(Route.CardCycles) })
+        if (BuildConfig.SMS_ENABLED) SettingRow(AppIcons.Sms, stringResource(R.string.sms_import), stringResource(if (s.smsEnabled) R.string.enabled else R.string.disabled), onClick = { navigate(Route.SmsSettings) })
+        val dupCount = vm.dupGroups.collectAsStateWithLifecycle().value.size
+        SettingRow(AppIcons.Copy, stringResource(R.string.dup_review), stringResource(R.string.dup_review_sub) + if (dupCount > 0) " ($dupCount)" else "", onClick = { navigate(Route.Duplicates) })
+        SettingRow(AppIcons.Calendar, stringResource(R.string.dup_window), stringResource(R.string.dup_window_value, s.dupWindowHours.toString()), onClick = { dialog = "dupwindow" })
+
+        // The app itself.
+        SectionTitle(stringResource(R.string.section_app))
+        SettingRow(AppIcons.Category, stringResource(R.string.categories), stringResource(R.string.categories_sub), onClick = { navigate(Route.Categories) })
+        SettingRow(AppIcons.Shield, stringResource(R.string.warranties), stringResource(R.string.warranties_sub), onClick = { navigate(Route.Warranties) })
         val cur = s.currencyInfo
         SettingRow(AppIcons.Money, stringResource(R.string.currency), "${cur.symbol(s.arabic)} — ${if (s.arabic) cur.nameAr else cur.nameEn}", onClick = { dialog = "currency" })
         SettingRow(AppIcons.Language, stringResource(R.string.language), if (s.arabic) "العربية" else "English", onClick = { dialog = "language" })
@@ -105,30 +127,13 @@ fun MoreScreen(vm: AppViewModel, navigate: (Route) -> Unit, modifier: Modifier, 
         SwitchRow(androidx.compose.material.icons.Icons.Filled.Lock, stringResource(R.string.lock_title), stringResource(R.string.lock_sub), lockOn) { v -> if (v) dialog = "lock" else vm.setLockPin(null) }
         if (dialog == "lock") SetPinDialog(onDismiss = { dialog = null }) { pin -> vm.setLockPin(pin); dialog = null }
 
-        SectionTitle(stringResource(R.string.section_data))
-        SettingRow(AppIcons.Category, stringResource(R.string.categories), stringResource(R.string.categories_sub), onClick = { navigate(Route.Categories) })
-        SettingRow(AppIcons.Shield, stringResource(R.string.warranties), stringResource(R.string.warranties_sub), onClick = { navigate(Route.Warranties) })
-        SettingRow(AppIcons.PieChart, stringResource(R.string.goals), stringResource(R.string.goals_sub), onClick = { navigate(Route.Goals) })
-        SettingRow(AppIcons.Calendar, stringResource(R.string.trip_budgets), stringResource(R.string.trip_budgets_sub), onClick = { navigate(Route.Trips) })
-        SettingRow(AppIcons.Calendar, stringResource(R.string.card_cycle), stringResource(R.string.card_cycle_sub), onClick = { navigate(Route.CardCycles) })
-        SettingRow(AppIcons.Money, stringResource(R.string.installments), stringResource(R.string.installments_sub), onClick = { navigate(Route.Installments) })
-        SettingRow(AppIcons.Wallet, stringResource(R.string.jamaiya), stringResource(R.string.jamaiya_sub), onClick = { navigate(Route.Jamaiya) })
-        SettingRow(AppIcons.Repeat, stringResource(R.string.subscriptions), stringResource(R.string.subscriptions_sub), onClick = { navigate(Route.Subscriptions) })
-        SettingRow(AppIcons.Book, stringResource(R.string.shopping_lists), stringResource(R.string.shopping_lists_sub), onClick = { navigate(Route.ShoppingLists) })
-        SettingRow(AppIcons.Wallet, stringResource(R.string.debts), stringResource(R.string.debts_sub), onClick = { navigate(Route.Debts) })
-        SettingRow(AppIcons.Repeat, stringResource(R.string.repeating), stringResource(R.string.repeating_sub), onClick = { navigate(Route.Recurring) })
-        val dupCount = vm.dupGroups.collectAsStateWithLifecycle().value.size
-        SettingRow(AppIcons.Copy, stringResource(R.string.dup_review), stringResource(R.string.dup_review_sub) + if (dupCount > 0) " ($dupCount)" else "", onClick = { navigate(Route.Duplicates) })
-        SettingRow(AppIcons.Calendar, stringResource(R.string.dup_window), stringResource(R.string.dup_window_value, s.dupWindowHours.toString()), onClick = { dialog = "dupwindow" })
-        if (BuildConfig.SMS_ENABLED) SettingRow(AppIcons.Sms, stringResource(R.string.sms_import), stringResource(if (s.smsEnabled) R.string.enabled else R.string.disabled), onClick = { navigate(Route.SmsSettings) })
-
         SectionTitle(stringResource(R.string.section_alerts))
         SwitchRow(Icons.Filled.Notifications, stringResource(R.string.budget_alerts), stringResource(R.string.budget_alerts_sub), s.budgetAlerts) { v -> vm.updateSettings { it.copy(budgetAlerts = v) } }
         SwitchRow(Icons.Filled.Notifications, stringResource(R.string.spike_alerts), stringResource(R.string.spike_alerts_sub), s.spikeAlerts) { v -> vm.updateSettings { it.copy(spikeAlerts = v) } }
+        // Payday is set on the Transactions screen (the safe-to-spend card); this row only shows it.
         SettingRow(
             AppIcons.Calendar, stringResource(R.string.payday_day),
             if (s.paydayDay == 0) stringResource(R.string.payday_unset) else s.paydayDay.toString(),
-            onClick = { dialog = "payday" },
         )
         SettingRow(
             AppIcons.Money, stringResource(R.string.planned_savings), Fmt.money(s.plannedSavings, s),
