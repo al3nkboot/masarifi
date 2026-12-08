@@ -19,7 +19,9 @@ class QuickAddTileService : TileService() {
             )
             startActivityAndCollapse(pending)
         } else {
+            // The PendingIntent overload arrived with API 34; older devices need the deprecated Intent one.
             @Suppress("DEPRECATION")
+            @android.annotation.SuppressLint("StartActivityAndCollapseDeprecated")
             startActivityAndCollapse(intent)
         }
     }

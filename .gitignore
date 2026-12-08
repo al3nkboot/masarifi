@@ -12,6 +12,7 @@ local.properties
 *.apk
 *.aab
 *.xlsx
+!app/src/test/resources/mm/*.xlsx
 *.xls
 keystore.properties
 signing.properties
