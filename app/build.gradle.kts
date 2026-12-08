@@ -109,7 +109,6 @@ dependencies {
     implementation(libs.androidx.fragment)
     // Receipt OCR: Play-services text recognition. Google Play services downloads the model (about 10 MB)
     // on first use instead of shipping it in the APK; recognition still runs on the device, no photo upload.
-    implementation(libs.androidx.profileinstaller)
     implementation(libs.mlkit.text.recognition)
     debugImplementation(libs.androidx.ui.tooling)
     testImplementation(libs.junit)
