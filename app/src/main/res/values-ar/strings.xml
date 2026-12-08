@@ -276,6 +276,7 @@
     <string name="restore_preview_body">تاريخ النسخة: %1$s\nإصدار التطبيق: %2$s\nالحسابات: %3$d • الفئات: %4$d\nالمعاملات: %5$d • المتكررة: %6$d • الميزانيات: %7$d\n\nسيتم استبدال جميع البيانات الحالية على هذا الهاتف.</string>
     <string name="restore_preview_title">استعادة هذه النسخة؟</string>
     <string name="save">حفظ</string>
+    <string name="settings_saved">تم الحفظ</string>
     <string name="scan_inbox">فحص الرسائل</string>
     <string name="scan_inbox_sub">استيراد لمرة واحدة لرسائل البنوك خلال آخر 90 يوماً. يتم تخطي الرسائل المستوردة سابقاً.</string>
     <string name="scan_result">تم فحص %1$d رسالة واستيراد %2$d معاملة</string>
@@ -285,6 +286,9 @@
     <string name="section_backup">النسخ الاحتياطي</string>
     <string name="section_data">البيانات</string>
     <string name="section_general">عام</string>
+    <string name="section_planning">التخطيط</string>
+    <string name="section_cards">البطاقات والرسائل</string>
+    <string name="section_app">التطبيق</string>
     <string name="select_all">تحديد الكل</string>
     <string name="selected_n">%1$s محدد</string>
     <string name="sender">المرسل</string>
@@ -436,9 +440,9 @@
     <string name="bill_due_this_month">المتبقي للدفع هذا الشهر</string>
     <string name="bill_overdue">متأخرة</string>
     <string name="bill_n_bills">%1$s فواتير</string>
-    <string name="bill_overdue_days">متأخرة %1$s يوم</string>
+    <string name="bill_overdue_days">متأخرة %1$d يوم</string>
     <string name="bill_due_today">مستحقة اليوم</string>
-    <string name="bill_in_days">بعد %1$s يوم</string>
+    <string name="bill_in_days">بعد %1$d يوم</string>
     <string name="bill_inactive">متوقفة / منتهية</string>
     <string name="bill_empty">لا توجد فواتير بعد. اضغط + لإضافة الإيجار أو الإنترنت أو الهاتف…</string>
     <string name="bill_empty_short">لا توجد فواتير قادمة</string>
@@ -484,13 +488,13 @@
     <string name="bill_paid_done">تم دفع «%1$s» — سُجّل المصروف</string>
     <string name="bill_paid_merged">تم دفع «%1$s» — دُمج مع الرسالة البنكية</string>
     <string name="bill_paid_flagged">تم دفع «%1$s» — تشبه رسالة بنكية، راجعها في «المكررات»</string>
-    <string name="bill_import_done">تم استيراد %1$s فاتورة (تخطي %2$s)</string>
+    <string name="bill_import_done">تم استيراد %1$d فاتورة (تخطي %2$d)</string>
     <string name="bill_import_encrypted">نسخة Mi5G مشفّرة: صدّرها بدون كلمة مرور أولاً</string>
     <string name="bill_import_invalid">الملف ليس نسخة احتياطية من Mi5G Bills</string>
     <string name="bill_notif_title">تذكير فاتورة</string>
-    <string name="bill_notif_overdue">%1$s (%2$s) متأخرة %3$s يوم</string>
+    <string name="bill_notif_overdue">%1$s (%2$s) متأخرة %3$d يوم</string>
     <string name="bill_notif_today">%1$s (%2$s) مستحقة اليوم</string>
-    <string name="bill_notif_upcoming">%1$s (%2$s) مستحقة بعد %3$s يوم</string>
+    <string name="bill_notif_upcoming">%1$s (%2$s) مستحقة بعد %3$d يوم</string>
     <string name="widget_title">الفواتير القادمة</string>
     <string name="widget_desc">فواتيرك القادمة والمتبقي للدفع هذا الشهر</string>
     <string name="widget_month_total">هذا الشهر: %1$s</string>

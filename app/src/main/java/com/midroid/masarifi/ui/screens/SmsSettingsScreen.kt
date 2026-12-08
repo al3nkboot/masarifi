@@ -154,7 +154,14 @@ fun SmsSettingsScreen(vm: AppViewModel, onBack: () -> Unit, snackbar: SnackbarHo
                 extra, { extra = it }, Modifier.fillMaxWidth().padding(Spacing.lg),
                 label = { Text(stringResource(R.string.extra_senders)) }, supportingText = { Text(stringResource(R.string.extra_senders_hint)) },
             )
-            OutlinedButton(onClick = { vm.updateSettings { it.copy(extraSenders = extra) } }, modifier = Modifier.padding(horizontal = Spacing.lg)) {
+            val savedMsg = stringResource(R.string.settings_saved)
+            OutlinedButton(
+                onClick = {
+                    vm.updateSettings { it.copy(extraSenders = extra) }
+                    vm.message(savedMsg)
+                },
+                modifier = Modifier.padding(horizontal = Spacing.lg),
+            ) {
                 Text(stringResource(R.string.save))
             }
 
@@ -321,7 +328,12 @@ private fun CardMappingsSection(vm: AppViewModel, arabic: Boolean) {
         Text(stringResource(R.string.card_map_add))
     }
     editing?.let { m ->
-        CardMappingDialog(m, accounts, ::bankName, onDismiss = { editing = null }) { vm.saveCardMapping(it); editing = null }
+        val savedMsg = stringResource(R.string.settings_saved)
+        CardMappingDialog(m, accounts, ::bankName, onDismiss = { editing = null }) {
+            vm.saveCardMapping(it)
+            vm.message(savedMsg)
+            editing = null
+        }
     }
 }
 
