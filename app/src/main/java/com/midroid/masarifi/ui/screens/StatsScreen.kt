@@ -132,6 +132,34 @@ fun StatsScreen(vm: AppViewModel, navigate: (Route) -> Unit, modifier: Modifier)
 
 fun monthTxns(all: List<Txn>, ym: YearMonth): List<Txn> { val r = Fmt.monthRange(ym); return all.filter { it.dateTime in r } }
 
+/**
+ * One row of the trend tab: a category id (null = the «no category» bucket) and its two totals.
+ *
+ * 3.1.0 fix: the LazyColumn must not be keyed by the label — two categories may share a name, and
+ * every deleted or unknown category falls back to the same «no category» label.
+ */
+data class TrendRow(val categoryId: Long?, val label: String, val current: Long, val previous: Long)
+
+/** Unique list key for a trend row: its category id, with one sentinel for rows without a category. */
+fun trendKey(row: TrendRow): Long = row.categoryId ?: Long.MIN_VALUE
+
+/** Unique list key for a pie row; [CatSlice.categoryId] already separates deleted categories from null. */
+fun sliceKey(slice: CatSlice): Long = slice.categoryId ?: Long.MIN_VALUE
+
+fun trendRows(cur: List<Txn>, prev: List<Txn>, cats: List<Category>, s: AppSettings, noCat: String): List<TrendRow> {
+    val byCat = cats.associateBy { it.id }
+    val ids = (cur.map { it.categoryId } + prev.map { it.categoryId }).distinct()
+    return ids.map { id ->
+        val c = id?.let { byCat[it] }
+        TrendRow(
+            categoryId = id,
+            label = c?.let { it.icon + " " + it.name(s.arabic) } ?: noCat,
+            current = cur.filter { it.categoryId == id }.sumOf { it.amount },
+            previous = prev.filter { it.categoryId == id }.sumOf { it.amount },
+        )
+    }.sortedByDescending { maxOf(it.current, it.previous) }
+}
+
 fun slices(txns: List<Txn>, cats: List<Category>, type: Int, s: AppSettings, noCat: String): List<CatSlice> {
     val byCat = cats.associateBy { it.id }
     return txns.filter { it.type == type }.groupBy { it.categoryId }
@@ -182,7 +210,7 @@ private fun PieTab(all: List<Txn>, cats: List<Category>, ym: YearMonth, s: AppSe
             }
         }
         if (data.isEmpty()) item { EmptyState(stringResource(R.string.empty_month)) }
-        items(data, key = { it.label + "\u0000" + it.categoryId }) { sl ->
+        items(data, key = { sliceKey(it) }) { sl ->
             val pct = if (total > 0) sl.amount * 100.0 / total else 0.0
             androidx.compose.material3.ListItem(
                 modifier = Modifier.fillMaxWidth().clickable {
@@ -212,14 +240,8 @@ private fun TrendTab(all: List<Txn>, cats: List<Category>, ym: YearMonth, s: App
     }
     val cur = remember(all, ym) { monthTxns(all, ym).filter { it.type == TxnType.EXPENSE } }
     val prev = remember(all, ym) { monthTxns(all, ym.minusMonths(1)).filter { it.type == TxnType.EXPENSE } }
-    val byCat = cats.associateBy { it.id }
     val noCat = stringResource(R.string.no_category)
-    val compare = remember(cur, prev, cats, s) {
-        val ids = (cur.map { it.categoryId } + prev.map { it.categoryId }).toSet()
-        ids.map { id ->
-            Triple(id?.let { byCat[it] }?.let { it.icon + " " + it.name(s.arabic) } ?: noCat, cur.filter { it.categoryId == id }.sumOf { it.amount }, prev.filter { it.categoryId == id }.sumOf { it.amount })
-        }.sortedByDescending { maxOf(it.second, it.third) }
-    }
+    val compare = remember(cur, prev, cats, s) { trendRows(cur, prev, cats, s, noCat) }
     LazyColumn(Modifier.fillMaxSize().padding(horizontal = Spacing.md)) {
         item {
             InfoCard(stringResource(R.string.monthly_trend)) {
@@ -251,9 +273,10 @@ private fun TrendTab(all: List<Txn>, cats: List<Category>, ym: YearMonth, s: App
                 }
             }
         }
-        items(compare, key = { it.first }) { (label, curA, prevA) ->
+        items(compare, key = { trendKey(it) }) { row ->
+            val curA = row.current; val prevA = row.previous
             Row(Modifier.padding(horizontal = Spacing.sm, vertical = Spacing.sm), verticalAlignment = Alignment.CenterVertically) {
-                Text(label, Modifier.weight(1f), maxLines = 1, style = MaterialTheme.typography.bodyMedium)
+                Text(row.label, Modifier.weight(1f), maxLines = 1, style = MaterialTheme.typography.bodyMedium)
                 Text(Fmt.money(prevA, s, false), Modifier.width(90.dp), textAlign = TextAlign.End, style = MaterialTheme.typography.bodyMedium, color = c.muted)
                 Text(Fmt.money(curA, s, false), Modifier.width(90.dp), textAlign = TextAlign.End, style = MaterialTheme.typography.bodyMedium)
                 Box(Modifier.width(52.dp), contentAlignment = Alignment.CenterEnd) {
