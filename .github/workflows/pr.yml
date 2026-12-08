@@ -1,0 +1,45 @@
+name: PR
+
+on:
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pr-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Unit tests (both flavours)
+        run: ./gradlew testFullDebugUnitTest testNosmsDebugUnitTest --console=plain
+      - name: Lint
+        run: ./gradlew lintFullDebug --console=plain
+      - name: Build both flavours
+        run: ./gradlew assembleFullDebug assembleNosmsDebug --console=plain
+      - name: Upload reports on failure
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: reports
+          path: |
+            app/build/reports/tests/**
+            app/build/reports/lint-results-fullDebug.html
+          if-no-files-found: ignore
+      - name: Upload debug APKs
+        uses: actions/upload-artifact@v4
+        with:
+          name: apk-debug
+          path: app/build/outputs/apk/*/debug/*.apk
+          if-no-files-found: error

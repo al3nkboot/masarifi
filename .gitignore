@@ -19,6 +19,5 @@ signing.properties
 **/signing*.gradle*
 *.p12
 *.pem
-.github/workflows/
 /out/
 dist/
