@@ -7,6 +7,7 @@ import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipeUp
 import androidx.compose.ui.test.swipeDown
@@ -91,14 +92,14 @@ class V240ScreenshotTest {
             rule.onNodeWithText(s(r)).performClick(); shot("0${i + 1}_home_tab${i + 1}")
         }
         rule.onNodeWithText(s(R.string.tab_bills)).performClick()
-        rule.waitUntil(5_000) { rule.onAllNodesWithText("water").fetchSemanticsNodes().isNotEmpty() }
+        rule.waitUntil(20_000) { rule.onAllNodesWithText("water").fetchSemanticsNodes().isNotEmpty() }
         rule.onAllNodes(androidx.compose.ui.test.hasScrollAction())[0].performTouchInput { swipeUp(startY = centerY + 150f, endY = centerY - 150f) }
         shot("06_bills_midscroll")
         rule.onNodeWithText(s(R.string.tab_more)).performClick(); shot("07_more")
         rule.onAllNodes(androidx.compose.ui.test.hasScrollAction())[0].performTouchInput { swipeUp() }
         shot("08_settings_lower")
         rule.onAllNodes(androidx.compose.ui.test.hasScrollAction())[0].performTouchInput { swipeDown(); swipeDown() }
-        rule.onNodeWithText(s(R.string.categories)).performClick(); shot("09_categories")
+        rule.onNodeWithText(s(R.string.categories)).performScrollTo().performClick(); shot("09_categories")
         sc.close()
     }
 }

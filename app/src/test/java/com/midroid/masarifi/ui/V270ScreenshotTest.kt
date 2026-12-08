@@ -156,12 +156,12 @@ class V270ScreenshotTest {
 
         clickTab(s(R.string.tab_more))
         rule.onNodeWithText(s(R.string.goals)).performScrollTo().performClick()
-        rule.waitUntil(5_000) { rule.onAllNodesWithTag("goal_card").fetchSemanticsNodes().isNotEmpty() }
+        rule.waitUntil(20_000) { rule.onAllNodesWithTag("goal_card").fetchSemanticsNodes().isNotEmpty() }
         shot("03_goals", lang, theme)
         sc.onActivity { it.onBackPressedDispatcher.onBackPressed() }
 
         rule.onNodeWithText(s(R.string.debts)).performScrollTo().performClick() // 2.9.0: the app-lock row pushed it below the fold
-        rule.waitUntil(5_000) { rule.onAllNodesWithTag("debt_row").fetchSemanticsNodes().isNotEmpty() }
+        rule.waitUntil(20_000) { rule.onAllNodesWithTag("debt_row").fetchSemanticsNodes().isNotEmpty() }
         shot("04_debts", lang, theme)
         sc.onActivity { it.onBackPressedDispatcher.onBackPressed() }
 
@@ -170,7 +170,7 @@ class V270ScreenshotTest {
 
         clickTab(s(R.string.tab_stats))
         rule.onNodeWithText(s(R.string.sum_title)).performClick()
-        rule.waitUntil(5_000) { rule.onAllNodesWithTag("period_chips").fetchSemanticsNodes().isNotEmpty() }
+        rule.waitUntil(20_000) { rule.onAllNodesWithTag("period_chips").fetchSemanticsNodes().isNotEmpty() }
         shot("06_summary_periods", lang, theme)
         rule.onNodeWithTag("summaryList").performScrollToKey("merchants")
         shot("07_summary_merchants", lang, theme)

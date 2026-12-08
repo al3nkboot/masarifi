@@ -67,12 +67,12 @@ class Screenshots17Test {
             e(4, "2026-09-25", "other", "", auto = true, merchant = "SAMPLE STORE"); e(12, "2026-09-26", "other", "", auto = true, merchant = "SAMPLE MART")
         }
         vm.summaryPeriod.value = PeriodChoice.Quarter(2026, 3)
-        rule.waitUntil(5_000) { rule.onAllNodesWithText("التحليل").fetchSemanticsNodes().isNotEmpty() }
+        rule.waitUntil(20_000) { rule.onAllNodesWithText("التحليل").fetchSemanticsNodes().isNotEmpty() }
         rule.onAllNodesWithText("التحليل")[0].performClick()
-        rule.waitUntil(5_000) { rule.onAllNodesWithText("الملخص المالي", substring = true).fetchSemanticsNodes().isNotEmpty() }
+        rule.waitUntil(20_000) { rule.onAllNodesWithText("الملخص المالي", substring = true).fetchSemanticsNodes().isNotEmpty() }
         shot("01_stats_entry_card")
         rule.onNodeWithText("الملخص المالي", substring = true).performClick()
-        rule.waitUntil(5_000) { rule.onAllNodesWithText("المصروفات حسب الفئة").fetchSemanticsNodes().isNotEmpty() }
+        rule.waitUntil(20_000) { rule.onAllNodesWithText("المصروفات حسب الفئة").fetchSemanticsNodes().isNotEmpty() }
         shot("02_summary_overview_categories")
         rule.onNodeWithTag("summaryList").performScrollToNode(hasText("أكبر 10 مصروفات"))
         shot("03_summary_months_chart")

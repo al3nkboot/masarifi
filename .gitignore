@@ -12,11 +12,12 @@ local.properties
 *.apk
 *.aab
 *.xlsx
+!app/src/test/resources/mm/*.xlsx
 *.xls
 keystore.properties
 signing.properties
 **/signing*.gradle*
 *.p12
 *.pem
-.github/workflows/
 /out/
+dist/

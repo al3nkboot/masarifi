@@ -604,9 +604,13 @@ private fun ReceiptField(vm: AppViewModel, txnUuid: String, onParsed: (ReceiptOc
         reading = true
         hint = null
         scope.launch {
-            val text = runCatching { scanner.recognize(file) }.getOrNull()
+            val outcome = runCatching { scanner.recognize(file) }
+            val text = outcome.getOrNull()
             if (text == null) {
-                hint = ctx.getString(R.string.receipt_ocr_failed)
+                hint = ctx.getString(
+                    if (ReceiptOcrScanner.isModelProblem(outcome.exceptionOrNull())) R.string.receipt_ocr_needs_play
+                    else R.string.receipt_ocr_failed,
+                )
             } else {
                 val r = ReceiptOcr.parse(text)
                 if (r.amountMilli == null && r.dateMillis == null && r.merchant == null) {

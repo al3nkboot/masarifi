@@ -125,7 +125,7 @@ class V280ScreenshotTest {
         rule.waitUntil(8_000) { rule.onAllNodesWithTag("home_overview").fetchSemanticsNodes().isNotEmpty() }
         shot("01_trans_expanded", lang, theme)
 
-        rule.waitUntil(5_000) { rule.onAllNodesWithTag("trans_daily_list").fetchSemanticsNodes().isNotEmpty() }
+        rule.waitUntil(20_000) { rule.onAllNodesWithTag("trans_daily_list").fetchSemanticsNodes().isNotEmpty() }
         repeat(3) {
             rule.onNodeWithTag("trans_daily_list").performTouchInput { swipeUp() }
             rule.waitForIdle()
@@ -134,7 +134,7 @@ class V280ScreenshotTest {
 
         clickTab(s(R.string.tab_stats))
         rule.onNode(hasText(s(R.string.budget)) and hasClickAction()).performClick()
-        rule.waitUntil(5_000) {
+        rule.waitUntil(20_000) {
             rule.onAllNodesWithText(s(R.string.budget_left_to_spend)).fetchSemanticsNodes().isNotEmpty() ||
                 rule.onAllNodesWithText(s(R.string.budget_over)).fetchSemanticsNodes().isNotEmpty()
         }

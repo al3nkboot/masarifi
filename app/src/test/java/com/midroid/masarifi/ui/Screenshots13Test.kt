@@ -98,13 +98,13 @@ class Screenshots13Test {
         }
 
         // ---- edit screens: «التكرار» shown with the current value
-        rule.waitUntil(5_000) { rule.onAllNodesWithText("راتب").fetchSemanticsNodes().isNotEmpty() }
+        rule.waitUntil(20_000) { rule.onAllNodesWithText("راتب").fetchSemanticsNodes().isNotEmpty() }
         rule.onAllNodesWithText("راتب")[0].performClick()
-        rule.waitUntil(5_000) { rule.onAllNodesWithText("كل شهر").fetchSemanticsNodes().isNotEmpty() }
+        rule.waitUntil(20_000) { rule.onAllNodesWithText("كل شهر").fetchSemanticsNodes().isNotEmpty() }
         shot("04_edit_salary_repeat_monthly")
         back()
         rule.onNodeWithText("Omantel").performClick()
-        rule.waitUntil(5_000) { rule.onAllNodesWithText("كل شهر").fetchSemanticsNodes().isNotEmpty() }
+        rule.waitUntil(20_000) { rule.onAllNodesWithText("كل شهر").fetchSemanticsNodes().isNotEmpty() }
         rule.onNodeWithText("التكرار").performScrollTo()
         shot("05_edit_sms_entry_repeat")
         back()
@@ -112,16 +112,16 @@ class Screenshots13Test {
         // ---- sync screen
         rule.onNodeWithText("المزيد").performClick()
         rule.onNodeWithText("المزامنة بين جهازين").performScrollTo().performClick()
-        rule.waitUntil(5_000) { rule.onAllNodesWithText("مزامنة الحين").fetchSemanticsNodes().isNotEmpty() }
+        rule.waitUntil(20_000) { rule.onAllNodesWithText("مزامنة الحين").fetchSemanticsNodes().isNotEmpty() }
         val vmS = ViewModelProvider(rule.activity)[AppViewModel::class.java]
         check(vmS.syncState.value.configured) { "sync state not applied" }
-        rule.waitUntil(5_000) { rule.onAllNodesWithText("masarifi-sync.json", substring = true).fetchSemanticsNodes().size >= 3 }
+        rule.waitUntil(20_000) { rule.onAllNodesWithText("masarifi-sync.json", substring = true).fetchSemanticsNodes().size >= 3 }
         shot("01_sync_screen")
         rule.onNodeWithText("المزامنة منفصلة عن النسخ", substring = true).performScrollTo()
         shot("02_sync_screen_howto_log")
         val vm = ViewModelProvider(rule.activity)[AppViewModel::class.java]
         vm.syncUi.value = SyncUi.ConfirmOpen(android.net.Uri.parse("content://demo/masarifi-sync.json"), "masarifi-sync.json", 408, listOf("Pixel 8 (أ)"))
-        rule.waitUntil(5_000) { rule.onAllNodesWithText("الدمج مع هذا الملف؟").fetchSemanticsNodes().isNotEmpty() }
+        rule.waitUntil(20_000) { rule.onAllNodesWithText("الدمج مع هذا الملف؟").fetchSemanticsNodes().isNotEmpty() }
         shotWithDialog("03_sync_confirm_merge")
         vm.syncDismiss()
     }

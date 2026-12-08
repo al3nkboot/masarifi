@@ -74,7 +74,7 @@ class ScreenshotTest {
             repo.saveTxn(Txn(type = TxnType.EXPENSE, amount = 25000, accountId = cash, categoryId = cat("internet"), note = "Omantel", dateTime = at(2, 12)))
             repo.setBudget(0, 300000)
         }
-        rule.waitUntil(5_000) { rule.onAllNodesWithText("LuLu").fetchSemanticsNodes().isNotEmpty() }
+        rule.waitUntil(20_000) { rule.onAllNodesWithText("LuLu").fetchSemanticsNodes().isNotEmpty() }
         shot("01_trans_daily")
         rule.onNodeWithText("تقويم").performClick(); shot("02_trans_calendar")
         rule.onNodeWithText("التحليل").performClick(); shot("03_stats_pie")

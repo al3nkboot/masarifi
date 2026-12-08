@@ -276,6 +276,7 @@
     <string name="restore_preview_body">Backup date: %1$s\nApp version: %2$s\nAccounts: %3$d • Categories: %4$d\nTransactions: %5$d • Repeating: %6$d • Budgets: %7$d\n\nAll current data on this phone will be replaced.</string>
     <string name="restore_preview_title">Restore this backup?</string>
     <string name="save">Save</string>
+    <string name="settings_saved">Saved</string>
     <string name="scan_inbox">Scan inbox</string>
     <string name="scan_inbox_sub">One-time import of bank messages from the last 90 days. Already-imported messages are skipped.</string>
     <string name="scan_result">Scanned %1$d messages, imported %2$d transactions</string>
@@ -285,6 +286,9 @@
     <string name="section_backup">Backup</string>
     <string name="section_data">Data</string>
     <string name="section_general">General</string>
+    <string name="section_planning">Planning</string>
+    <string name="section_cards">Cards and messages</string>
+    <string name="section_app">The app</string>
     <string name="select_all">Select all</string>
     <string name="selected_n">%1$s selected</string>
     <string name="sender">Sender</string>
@@ -436,9 +440,9 @@
     <string name="bill_due_this_month">Still to pay this month</string>
     <string name="bill_overdue">Overdue</string>
     <string name="bill_n_bills">%1$s bills</string>
-    <string name="bill_overdue_days">Overdue by %1$s days</string>
+    <string name="bill_overdue_days">Overdue by %1$d days</string>
     <string name="bill_due_today">Due today</string>
-    <string name="bill_in_days">In %1$s days</string>
+    <string name="bill_in_days">In %1$d days</string>
     <string name="bill_inactive">Paused / done</string>
     <string name="bill_empty">No bills yet. Tap + to add rent, internet, phone…</string>
     <string name="bill_empty_short">No upcoming bills</string>
@@ -484,13 +488,13 @@
     <string name="bill_paid_done">«%1$s» paid — expense recorded</string>
     <string name="bill_paid_merged">«%1$s» paid — merged with the bank SMS</string>
     <string name="bill_paid_flagged">«%1$s» paid — looks like a bank SMS, review in Duplicates</string>
-    <string name="bill_import_done">Imported %1$s bills (%2$s skipped)</string>
+    <string name="bill_import_done">Imported %1$d bills (%2$d skipped)</string>
     <string name="bill_import_encrypted">Encrypted Mi5G backup: export it without a password first</string>
     <string name="bill_import_invalid">Not a Mi5G Bills backup file</string>
     <string name="bill_notif_title">Bill reminder</string>
-    <string name="bill_notif_overdue">%1$s (%2$s) is overdue by %3$s days</string>
+    <string name="bill_notif_overdue">%1$s (%2$s) is overdue by %3$d days</string>
     <string name="bill_notif_today">%1$s (%2$s) is due today</string>
-    <string name="bill_notif_upcoming">%1$s (%2$s) is due in %3$s days</string>
+    <string name="bill_notif_upcoming">%1$s (%2$s) is due in %3$d days</string>
     <string name="widget_title">Upcoming bills</string>
     <string name="widget_desc">Your next bills and what is left to pay this month</string>
     <string name="widget_month_total">This month: %1$s</string>
@@ -681,6 +685,7 @@
     <string name="receipt_ocr_reading">Reading…</string>
     <string name="receipt_ocr_empty">No amount or date found. Fill the details manually.</string>
     <string name="receipt_ocr_failed">Could not read the receipt.</string>
+    <string name="receipt_ocr_needs_play">Receipt reading needs Google Play services to download the recognition model once. Check your connection and try again.</string>
     <string name="split">Split across categories</string>
     <string name="split_add_part">Add part</string>
     <string name="split_remaining">Unassigned: %1$s</string>

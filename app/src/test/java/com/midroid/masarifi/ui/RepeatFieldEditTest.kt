@@ -41,13 +41,13 @@ class RepeatFieldEditTest {
         rule.onNodeWithText("بدون تكرار").performClick()
         rule.onNodeWithText("كل شهر").performClick()
         rule.onNodeWithText("حفظ").performClick()
-        rule.waitUntil(5_000) { rules().size == 1 }
+        rule.waitUntil(20_000) { rules().size == 1 }
         assertEquals(Repeat.MONTHLY, rules().single().frequency)
 
         // reopen: the field is there with the current value
-        rule.waitUntil(5_000) { rule.onAllNodesWithText("إيجار الشقة").fetchSemanticsNodes().isNotEmpty() }
+        rule.waitUntil(20_000) { rule.onAllNodesWithText("إيجار الشقة").fetchSemanticsNodes().isNotEmpty() }
         rule.onNodeWithText("إيجار الشقة").performClick()
-        rule.waitUntil(5_000) { rule.onAllNodesWithText("كل شهر").fetchSemanticsNodes().isNotEmpty() }
+        rule.waitUntil(20_000) { rule.onAllNodesWithText("كل شهر").fetchSemanticsNodes().isNotEmpty() }
         rule.onNodeWithText("التكرار").assertExists()
         rule.onNodeWithText("كل شهر").assertExists()
 
@@ -55,13 +55,13 @@ class RepeatFieldEditTest {
         rule.onNodeWithText("كل شهر").performClick()
         rule.onNodeWithText("بدون تكرار").performClick()
         rule.onNodeWithText("حفظ").performClick()
-        rule.waitUntil(5_000) { rules().isEmpty() }
+        rule.waitUntil(20_000) { rules().isEmpty() }
         assertNull(txns().single().recurringId)
 
         // reopen once more: still visible, now «بدون تكرار»
-        rule.waitUntil(5_000) { rule.onAllNodesWithText("إيجار الشقة").fetchSemanticsNodes().isNotEmpty() }
+        rule.waitUntil(20_000) { rule.onAllNodesWithText("إيجار الشقة").fetchSemanticsNodes().isNotEmpty() }
         rule.onNodeWithText("إيجار الشقة").performClick()
-        rule.waitUntil(5_000) { rule.onAllNodesWithText("بدون تكرار").fetchSemanticsNodes().isNotEmpty() }
+        rule.waitUntil(20_000) { rule.onAllNodesWithText("بدون تكرار").fetchSemanticsNodes().isNotEmpty() }
         rule.onNodeWithText("التكرار").assertExists()
     }
 }

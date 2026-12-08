@@ -11,12 +11,24 @@ import kotlinx.coroutines.withContext
 import java.io.File
 
 /**
- * On-device, offline OCR for receipt photos using Google ML Kit's bundled Latin text model.
+ * On-device OCR for receipt photos using Google ML Kit's Latin text model.
+ *
+ * 3.1.0: the app ships the Play-services variant, so the model (about 10 MB) arrives through Google
+ * Play services on first use instead of inside the APK. Recognition itself still runs on the device:
+ * the photo is never uploaded. A device without Play services gets null, which the caller reports.
  *
  * Callers must treat this as I/O: both methods suspend on [Dispatchers.IO]. Unit tests never call
  * this class; [ReceiptOcr] is the pure, testable part.
  */
 class ReceiptOcrScanner {
+    companion object {
+        /**
+         * True when ML Kit failed because the model could not be fetched or Play services are missing,
+         * as opposed to a photo it simply could not read. The caller shows a message about Play services.
+         */
+        fun isModelProblem(t: Throwable?): Boolean = t is com.google.mlkit.common.MlKitException
+    }
+
     suspend fun recognize(file: File): String = withContext(Dispatchers.IO) {
         val bitmap = BitmapFactory.decodeFile(file.absolutePath) ?: return@withContext ""
         try {

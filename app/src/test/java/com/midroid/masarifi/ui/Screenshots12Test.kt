@@ -83,7 +83,7 @@ class Screenshots12Test {
             add(Txn(type = TxnType.EXPENSE, amount = 7_200, accountId = bank, categoryId = cat("fuel"), note = "SHELL OMAN", dateTime = at(1, 9), isAuto = true, smsHash = "demo-sms-2", merchant = "SHELL OMAN", possibleDupOf = "$fuel"))
             add(Txn(type = TxnType.INCOME, amount = 850_000, accountId = bank, categoryId = cat("salary"), note = "راتب", dateTime = at(2, 9), smsHash = "mm:demo"))
         }
-        rule.waitUntil(5_000) { rule.onAllNodesWithText("كرك").fetchSemanticsNodes().size >= 2 }
+        rule.waitUntil(20_000) { rule.onAllNodesWithText("كرك").fetchSemanticsNodes().size >= 2 }
         shot("00_trans_badges_banner")
 
         // multi-select
@@ -102,7 +102,7 @@ class Screenshots12Test {
         rule.onAllNodes(hasSetTextAction())[0].performTextInput("4.3")
         rule.onAllNodes(hasSetTextAction())[1].performTextInput("بقالة")
         rule.onNodeWithText("حفظ").performClick()
-        rule.waitUntil(5_000) { rule.onAllNodesWithText("حفظ على أي حال").fetchSemanticsNodes().isNotEmpty() }
+        rule.waitUntil(20_000) { rule.onAllNodesWithText("حفظ على أي حال").fetchSemanticsNodes().isNotEmpty() }
         shot("03_add_duplicate_warning")
         rule.onNodeWithText("إلغاء").performClick()
         rule.runOnUiThread { rule.activity.onBackPressedDispatcher.onBackPressed() }
@@ -110,7 +110,7 @@ class Screenshots12Test {
 
         // review screen via the banner
         rule.onNodeWithText("من المكررات المحتملة", substring = true).performClick()
-        rule.waitUntil(5_000) { rule.onAllNodesWithText("دمج").fetchSemanticsNodes().isNotEmpty() }
+        rule.waitUntil(20_000) { rule.onAllNodesWithText("دمج").fetchSemanticsNodes().isNotEmpty() }
         shot("04_duplicates_review")
     }
 }

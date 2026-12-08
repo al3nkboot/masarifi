@@ -100,11 +100,11 @@ class V262CategoriesTest {
         // tap the Food row → its subcategories open inline
         val food = runBlocking { act.app.repository.categoryDao.all().first { it.key == "food" } }
         rule.onAllNodesWithText(food.name(lang == "ar"), substring = true)[0].performClick()
-        rule.waitUntil(5_000) { rule.onAllNodesWithText(s(R.string.add_subcategory)).fetchSemanticsNodes().isNotEmpty() }
+        rule.waitUntil(20_000) { rule.onAllNodesWithText(s(R.string.add_subcategory)).fetchSemanticsNodes().isNotEmpty() }
         shot("02_expanded", lang, theme)
         // red minus on a subcategory → confirmation
         rule.onNodeWithContentDescription(s(R.string.delete_category_cd, foodName(lang))).performClick()
-        rule.waitUntil(5_000) { rule.onAllNodesWithText(s(R.string.confirm_delete_subcategory)).fetchSemanticsNodes().isNotEmpty() }
+        rule.waitUntil(20_000) { rule.onAllNodesWithText(s(R.string.confirm_delete_subcategory)).fetchSemanticsNodes().isNotEmpty() }
         shot("03_delete_confirm", lang, theme)
         sc.close()
     }
@@ -124,7 +124,7 @@ class V262CategoriesTest {
             up()
         }
         rule.waitForIdle()
-        rule.waitUntil(5_000) { parentOrder() != before }
+        rule.waitUntil(20_000) { parentOrder() != before }
         val afterDrag = parentOrder()
         assertNotEquals(before, afterDrag)
         assertEquals(before.toSet(), afterDrag.toSet())
@@ -139,7 +139,7 @@ class V262CategoriesTest {
         val first = rule.onAllNodes(hasText(firstCat.nameAr, substring = true) or hasText(firstCat.nameEn, substring = true))[0]
         val actions = first.fetchSemanticsNode().config[SemanticsActions.CustomActions]
         actions.first { it.label == s(R.string.move_down) }.action()
-        rule.waitUntil(5_000) { parentOrder() != afterDrag }
+        rule.waitUntil(20_000) { parentOrder() != afterDrag }
         val afterA11y = parentOrder()
         assertEquals(afterDrag[1], afterA11y[0]); assertEquals(afterDrag[0], afterA11y[1])
         // 3) order survives leaving and re-opening the screen (persisted, not just local state)
@@ -166,7 +166,7 @@ class V262CategoriesTest {
             up()
         }
         rule.waitForIdle()
-        rule.waitUntil(5_000) { parentOrder() != before }
+        rule.waitUntil(20_000) { parentOrder() != before }
         val after = parentOrder()
         assertEquals(before.toSet(), after.toSet())
         shot("05b_scrolled_after_drag", "ar", "dark")

@@ -16,7 +16,8 @@
 | Messages → SMS | No | No | Bank SMS are read and parsed on device; only extracted fields + a hash are stored; full text is not stored. |
 | Financial info (transactions, budgets, bills, card last 4) | No | No | Stored on device only |
 | Location, Personal info, Contacts, Photos/videos, Audio, Calendar, Health | No | No | |
-| Files & docs | No | No | Backup/sync/CSV files are written only to a location the **user** picks via SAF (e.g. Google Drive); user-initiated, not collection |
+| Files & docs | No | No | Backup/sync/CSV files are written only to a location the **user** picks via SAF (e.g. Google Drive); user-initiated, not collection. Receipt photos are picked by the user and read on the device; they are never uploaded. |
+| Photos/videos (receipt OCR) | No | No | The recognition model (about 10 MB) is downloaded by **Google Play services** on first use; the photo itself never leaves the device. A device without Play services gets a clear message and the rest of the app keeps working. |
 | App activity, Web browsing, App info & performance | No | No | No analytics or crash reporting |
 | Device or other IDs | No | No | No AD_ID permission |
 

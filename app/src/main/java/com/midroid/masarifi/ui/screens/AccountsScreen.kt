@@ -74,6 +74,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.zIndex
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.midroid.masarifi.BuildConfig
 import com.midroid.masarifi.R
 import com.midroid.masarifi.data.Account
 import com.midroid.masarifi.data.AccountGroup
@@ -545,12 +546,16 @@ fun AccountDialog(
                     balance, { balance = it; neg = it.trim().startsWith("-") }, label = { Text(stringResource(R.string.initial_balance)) }, singleLine = true,
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                 )
-                Spacer(Modifier.height(8.dp))
-                OutlinedTextField(
-                    last4, { if (it.length <= 4 && it.all(Char::isDigit)) last4 = it }, label = { Text(stringResource(R.string.card_last4)) }, singleLine = true,
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                    supportingText = { Text(stringResource(R.string.card_last4_hint)) },
-                )
+                // The last four digits have one editor: the card mappings in SMS settings (they also drive
+                // SMS → account matching). The full build hides this field; the nosms build has no SMS settings.
+                if (!BuildConfig.SMS_ENABLED) {
+                    Spacer(Modifier.height(8.dp))
+                    OutlinedTextField(
+                        last4, { if (it.length <= 4 && it.all(Char::isDigit)) last4 = it }, label = { Text(stringResource(R.string.card_last4)) }, singleLine = true,
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                        supportingText = { Text(stringResource(R.string.card_last4_hint)) },
+                    )
+                }
                 if (group == AccountGroup.CARD || group == AccountGroup.LOAN) {
                     Spacer(Modifier.height(8.dp))
                     OutlinedTextField(
