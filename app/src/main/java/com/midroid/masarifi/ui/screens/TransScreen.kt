@@ -292,7 +292,7 @@ fun TransScreen(vm: AppViewModel, navigate: (Route) -> Unit, modifier: Modifier)
                         )
                     }
                     run { // kept while selecting so the list does not jump under the finger
-                        var overviewOpen by rememberSaveable { mutableStateOf(false) }
+                        var overviewOpen by remember { mutableStateOf(vm.homeOverviewOpen) }
                         HomeOverview(
                             netWorth = netWorth,
                             topGoal = topGoal,
@@ -301,7 +301,7 @@ fun TransScreen(vm: AppViewModel, navigate: (Route) -> Unit, modifier: Modifier)
                             } ?: 0L,
                             s = s,
                             expanded = overviewOpen,
-                            onToggle = { overviewOpen = !overviewOpen },
+                            onToggle = { overviewOpen = !overviewOpen; vm.setHomeOverviewOpen(overviewOpen) },
                             onGoals = { navigate(Route.Goals) },
                         )
                     }

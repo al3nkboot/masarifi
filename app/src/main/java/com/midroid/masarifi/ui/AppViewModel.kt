@@ -408,6 +408,10 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
 
     fun updateSettings(block: (AppSettings) -> AppSettings) = settingsStore.update(block)
 
+    /** Home overview fold state, kept across restarts (per device). */
+    val homeOverviewOpen: Boolean get() = settingsStore.homeOverviewOpen
+    fun setHomeOverviewOpen(open: Boolean) { settingsStore.homeOverviewOpen = open }
+
     /** [repeat] null = keep the existing repeat rule unchanged. */
     fun saveTxn(txn: Txn, repeat: Int?) = viewModelScope.launch(Dispatchers.IO) { repo.saveTxn(txn, repeat) }
     suspend fun repeatOf(txn: Txn): Int = withContext(Dispatchers.IO) { repo.repeatOf(txn) }

@@ -104,6 +104,11 @@ class SettingsStore(context: Context, prefsName: String = "masarifi_settings") {
     fun flag(key: String): Boolean = prefs.getBoolean("flag_$key", false)
     fun setFlag(key: String) = prefs.edit().putBoolean("flag_$key", true).apply()
 
+    /** Home overview fold state; a per-device UI preference, so it is not synced. */
+    var homeOverviewOpen: Boolean
+        get() = prefs.getBoolean("homeOverviewOpen", false)
+        set(v) = prefs.edit().putBoolean("homeOverviewOpen", v).apply()
+
     var lastSpikeCheckDay: String
         get() = prefs.getString("lastSpikeDay", "") ?: ""
         set(v) = prefs.edit().putString("lastSpikeDay", v).apply()

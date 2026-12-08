@@ -31,7 +31,7 @@ class LaunchSmokeTest {
         rule.onNodeWithText("يومي").assertIsDisplayed()
         rule.onNodeWithText("تقويم").performClick()
         rule.onNodeWithText("شهري").performClick()
-        rule.onAllNodesWithText("الإجمالي")[0].assertExists()
+        rule.onAllNodesWithText("صافي هذا الشهر")[0].assertExists()
 
         rule.onNodeWithText("التحليل").performClick()
         rule.onNodeWithText("الإحصائيات").assertIsDisplayed()
