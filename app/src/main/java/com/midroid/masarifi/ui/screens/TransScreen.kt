@@ -16,13 +16,15 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.KeyboardArrowDown
+import androidx.compose.material.icons.filled.KeyboardArrowUp
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -98,6 +100,7 @@ import java.time.LocalDate
 import java.time.YearMonth
 
 /** Helper that resolves labels for a transaction. */
+@androidx.compose.runtime.Immutable
 class Labels(val categories: Map<Long, Category>, val accounts: Map<Long, Account>, val s: AppSettings, private val transferLabel: String, private val noCategory: String) {
     fun category(t: Txn): String = when {
         t.type == TxnType.TRANSFER -> transferLabel
@@ -165,10 +168,13 @@ fun TransScreen(vm: AppViewModel, navigate: (Route) -> Unit, modifier: Modifier)
     androidx.compose.runtime.LaunchedEffect(sel.active) { vm.selectionActive = sel.active }
     androidx.compose.runtime.DisposableEffect(Unit) { onDispose { vm.selectionActive = false } }
 
-        val period = if (isYearTab) {
-            val (inc, exp) = CarryOver.incomeExpense(yearTxns)
-            CarryOver.PeriodTotals(inc, exp, CarryOver.carryIn(YearMonth.of(ym.year, 1), all, s.carryOver))
-        } else CarryOver.totals(ym, all, s.carryOver)
+        // Computed once per month/tab: CarryOver walks the whole history, so it must not run per frame.
+        val period = remember(all, ym, isYearTab, s.carryOver) {
+            if (isYearTab) {
+                val (inc, exp) = CarryOver.incomeExpense(yearTxns)
+                CarryOver.PeriodTotals(inc, exp, CarryOver.carryIn(YearMonth.of(ym.year, 1), all, s.carryOver))
+            } else CarryOver.totals(ym, all, s.carryOver)
+        }
 
         // 2.8: Collapsible header offset and measured height state
         var headerOffset by remember { mutableFloatStateOf(0f) }
@@ -223,8 +229,6 @@ fun TransScreen(vm: AppViewModel, navigate: (Route) -> Unit, modifier: Modifier)
             }
         }
 
-        val isTitleScrolledAway = !sel.active && titleHeightPx > 0f && headerOffset < -titleHeightPx + 10f
-
         Column(
             modifier
                 .fillMaxSize()
@@ -276,8 +280,8 @@ fun TransScreen(vm: AppViewModel, navigate: (Route) -> Unit, modifier: Modifier)
                         ) {
                             Text(stringResource(R.string.tab_trans), style = MaterialTheme.typography.titleLarge, modifier = Modifier.padding(horizontal = Spacing.md))
                             Spacer(Modifier.weight(1f))
-                            IconButton(onClick = { vm.openQuickAdd.value = true }) { Icon(Icons.Filled.Add, stringResource(R.string.quick_add)) }
-                            IconButton(onClick = { navigate(Route.Search) }) { Icon(Icons.Filled.Search, stringResource(R.string.search)) }
+                            // Quick add lives on the FAB (and the Quick Settings tile); search lives in the
+                            // pinned bar below, so the header shows neither twice.
                         }
                     }
                     if (dupGroups.isNotEmpty() && !sel.active) {
@@ -288,6 +292,7 @@ fun TransScreen(vm: AppViewModel, navigate: (Route) -> Unit, modifier: Modifier)
                         )
                     }
                     run { // kept while selecting so the list does not jump under the finger
+                        var overviewOpen by rememberSaveable { mutableStateOf(false) }
                         HomeOverview(
                             netWorth = netWorth,
                             topGoal = topGoal,
@@ -295,11 +300,23 @@ fun TransScreen(vm: AppViewModel, navigate: (Route) -> Unit, modifier: Modifier)
                                 com.midroid.masarifi.data.GoalLogic.saved(it.id, contributions)
                             } ?: 0L,
                             s = s,
+                            expanded = overviewOpen,
+                            onToggle = { overviewOpen = !overviewOpen },
                             onGoals = { navigate(Route.Goals) },
                         )
                     }
-                    SafeToSpendCard(safePlan, s, onSetPayday = { paydayDialog = true })
-                    SummaryRow(period.displayIncome, period.displayExpense, s)
+                    SummaryRow(
+                        period.displayIncome, period.displayExpense, s,
+                        safeToday = safePlan.daily.takeIf { safePlan.enabled },
+                    )
+                    if (!safePlan.enabled) {
+                        com.midroid.masarifi.ui.components.InfoStrip(
+                            text = stringResource(R.string.safe_to_spend_set_payday),
+                            icon = null, tint = MaterialTheme.colorScheme.primary,
+                            container = MaterialTheme.colorScheme.primary.copy(alpha = 0.10f),
+                            onClick = { paydayDialog = true },
+                        )
+                    }
                     if (tab == 0 || tab == 1) {
                         Row(
                             Modifier
@@ -343,19 +360,17 @@ fun TransScreen(vm: AppViewModel, navigate: (Route) -> Unit, modifier: Modifier)
                         onNext = { vm.month.value = if (isYearTab) ym.plusYears(1) else ym.plusMonths(1) },
                         onLabelClick = { vm.month.value = YearMonth.now() },
                     )
-                    if (isTitleScrolledAway) {
-                        IconButton(
-                            onClick = { navigate(Route.Search) },
-                            modifier = Modifier
-                                .align(Alignment.CenterEnd)
-                                .padding(horizontal = Spacing.xs),
-                        ) {
-                            Icon(
-                                Icons.Filled.Search,
-                                contentDescription = stringResource(R.string.search),
-                                tint = MaterialTheme.colorScheme.onSurface,
-                            )
-                        }
+                    IconButton(
+                        onClick = { navigate(Route.Search) },
+                        modifier = Modifier
+                            .align(Alignment.CenterEnd)
+                            .padding(horizontal = Spacing.xs),
+                    ) {
+                        Icon(
+                            Icons.Filled.Search,
+                            contentDescription = stringResource(R.string.search),
+                            tint = MaterialTheme.colorScheme.onSurface,
+                        )
                     }
                 }
                 val tabs = listOf(R.string.daily, R.string.tab_calendar_short, R.string.monthly, R.string.tab_total_short, R.string.tab_note_short)
@@ -434,32 +449,6 @@ fun SelectableTxnRow(t: Txn, labels: Labels, s: AppSettings, navigate: (Route) -
         showCurrency = showCurrency,
         runningBalance = runningBalance,
     )
-}
-
-@Composable
-fun DayHeader(date: LocalDate, list: List<Txn>, s: AppSettings, onClick: (() -> Unit)? = null, carry: Long = 0L) {
-    val c = AppTheme.colors
-    val inc = list.filter { it.type == TxnType.INCOME }.sumOf { it.amount } + maxOf(carry, 0L)
-    val exp = list.filter { it.type == TxnType.EXPENSE }.sumOf { it.amount } + maxOf(-carry, 0L)
-    val net = inc - exp
-    val today = LocalDate.now()
-    val title = when (date) {
-        today -> stringResource(R.string.today_label)
-        today.minusDays(1) -> stringResource(R.string.yesterday_label)
-        else -> "${Fmt.weekdayShort(date.dayOfWeek, s.arabic)} ${date.dayOfMonth}"
-    }
-    Row(
-        Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.background)
-            .let { if (onClick != null) it.clickable(onClick = onClick) else it }
-            .padding(start = Spacing.lg, end = Spacing.lg, top = Spacing.md, bottom = Spacing.xs),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Text(title, style = MaterialTheme.typography.titleSmall, color = c.muted, modifier = Modifier.weight(1f))
-        Text(
-            "\u200E" + (if (net > 0) "+" else "") + Fmt.money(net, s, false), style = com.midroid.masarifi.ui.theme.Amount,
-            fontSize = 13.sp, color = if (net >= 0) c.income else c.muted,
-        )
-    }
 }
 
 @Composable
@@ -610,21 +599,6 @@ fun TotalView(vm: AppViewModel, ym: YearMonth, all: List<Txn>, monthTxns: List<T
 }
 
 @Composable
-fun InfoCard(title: String, content: @Composable () -> Unit) {
-    Card(
-        Modifier.fillMaxWidth().padding(horizontal = Spacing.xs, vertical = Spacing.sm - Spacing.xxs),
-        shape = MaterialTheme.shapes.large,
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh),
-    ) {
-        Column(Modifier.padding(Spacing.lg)) {
-            Text(title, style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.primary)
-            Spacer(Modifier.height(Spacing.sm))
-            content()
-        }
-    }
-}
-
-@Composable
 fun NoteView(txns: List<Txn>, labels: Labels, s: AppSettings, navigate: (Route) -> Unit, ym: YearMonth) {
     val c = AppTheme.colors
     var expenseMode by rememberSaveable { mutableStateOf(true) }
@@ -656,129 +630,6 @@ fun NoteView(txns: List<Txn>, labels: Labels, s: AppSettings, navigate: (Route) 
                 HorizontalDivider(color = c.divider)
             }
             item { Spacer(Modifier.height(Spacing.fabClearance)) }
-        }
-    }
-}
-
-@Composable
-fun TypeToggle(text: String, selected: Boolean, color: Color, onClick: () -> Unit) {
-    Box(
-        Modifier
-            .border(1.dp, if (selected) color else AppTheme.colors.divider, RoundedCornerShape(6.dp))
-            .background(if (selected) color.copy(alpha = 0.12f) else Color.Transparent, RoundedCornerShape(6.dp))
-            .clickable(onClick = onClick)
-            .padding(horizontal = 18.dp, vertical = Spacing.sm),
-        contentAlignment = Alignment.Center,
-    ) {
-        Text(text, color = if (selected) color else AppTheme.colors.muted, fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal)
-    }
-}
-
-@Composable
-fun CarryOverRow(amount: Long, s: AppSettings) {
-    val c = AppTheme.colors
-    val color = if (amount >= 0) c.income else c.expense
-    androidx.compose.material3.ListItem(
-        modifier = Modifier.fillMaxWidth().testTag("carry_over_row"),
-        colors = androidx.compose.material3.ListItemDefaults.colors(containerColor = Color.Transparent),
-        leadingContent = { com.midroid.masarifi.ui.components.CategoryBadge("↩", color) },
-        headlineContent = { Text(stringResource(R.string.carry_over_line), style = MaterialTheme.typography.bodyLarge) },
-        trailingContent = {
-            Text(
-                "\u200E" + (if (amount > 0) "+" else "") + Fmt.money(amount, s, false),
-                style = com.midroid.masarifi.ui.theme.Amount, color = color,
-            )
-        },
-    )
-}
-
-/** Compact one-line home card: net worth (assets - liabilities) and the closest savings goal (2.7.0). */
-@Composable
-fun HomeOverview(
-    netWorth: com.midroid.masarifi.data.NetWorth,
-    topGoal: com.midroid.masarifi.data.SavingsGoal?,
-    saved: Long,
-    s: AppSettings,
-    onGoals: () -> Unit,
-) {
-    val c = AppTheme.colors
-    val gold = LocalGoldTheme.current
-    val shape = MaterialTheme.shapes.medium
-    Card(
-        Modifier.fillMaxWidth().padding(horizontal = Spacing.md, vertical = Spacing.xxs).testTag("home_overview"),
-        shape = shape,
-        colors = CardDefaults.cardColors(containerColor = if (gold) Color.Transparent else MaterialTheme.colorScheme.surfaceContainerHigh),
-    ) {
-        Row(
-            Modifier
-                .background(if (gold) Brush.linearGradient(GoldHeroGradient) else Brush.linearGradient(listOf(Color.Transparent, Color.Transparent)))
-                .then(if (gold) Modifier.border(1.dp, GoldAccent.copy(alpha = 0.6f), shape) else Modifier)
-                .padding(horizontal = Spacing.md, vertical = Spacing.sm),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Column(Modifier.weight(1f)) {
-                Text(stringResource(R.string.net_worth), style = MaterialTheme.typography.labelSmall, color = if (gold) Color.White.copy(alpha = 0.8f) else c.muted, maxLines = 1)
-                Text(
-                    "\u200E" + Fmt.money(netWorth.net, s),
-                    style = if (gold) MaterialTheme.typography.titleLarge else MaterialTheme.typography.titleSmall,
-                    fontWeight = FontWeight.SemiBold,
-                    color = if (gold) Color(0xFFF3E3BC) else if (netWorth.net >= 0) c.income else c.expense, maxLines = 1,
-                )
-            }
-            Spacer(Modifier.width(Spacing.md))
-            Column(Modifier.weight(1f).clickable(onClick = onGoals).testTag("home_goal")) {
-                if (topGoal != null) {
-                    val pct = com.midroid.masarifi.data.GoalLogic.percent(saved, topGoal.target)
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text(topGoal.name, style = MaterialTheme.typography.labelSmall, color = if (gold) Color.White.copy(alpha = 0.8f) else c.muted, maxLines = 1, modifier = Modifier.weight(1f))
-                        Text(stringResource(R.string.goal_percent, pct), style = MaterialTheme.typography.labelSmall, color = if (gold) GoldAccent else MaterialTheme.colorScheme.primary)
-                    }
-                    Spacer(Modifier.height(Spacing.xs))
-                    ProgressBar(com.midroid.masarifi.data.GoalLogic.progress(saved, topGoal.target), goal = true)
-                } else {
-                    Text(stringResource(R.string.goals), style = MaterialTheme.typography.labelSmall, color = if (gold) Color.White.copy(alpha = 0.8f) else c.muted, maxLines = 1)
-                    Text("+ " + stringResource(R.string.goal_add), style = MaterialTheme.typography.labelLarge, color = if (gold) GoldAccent else MaterialTheme.colorScheme.primary, maxLines = 1)
-                }
-            }
-        }
-    }
-}
-
-/** Compact safe-to-spend card: daily amount until payday, or a one-line CTA when payday is unset. */
-@Composable
-fun SafeToSpendCard(plan: SafeToSpend.Plan, s: AppSettings, onSetPayday: () -> Unit) {
-    val c = AppTheme.colors
-    val gold = LocalGoldTheme.current
-    val shape = MaterialTheme.shapes.medium
-    Card(
-        Modifier.fillMaxWidth()
-            .padding(horizontal = Spacing.md, vertical = Spacing.xxs)
-            .let { if (plan.enabled) it else it.clickable(onClick = onSetPayday) }
-            .testTag("safe_to_spend"),
-        shape = shape,
-        colors = CardDefaults.cardColors(containerColor = if (gold) Color.Transparent else MaterialTheme.colorScheme.surfaceContainerHigh),
-    ) {
-        Column(
-            Modifier
-                .background(if (gold) Brush.linearGradient(GoldHeroGradient) else Brush.linearGradient(listOf(Color.Transparent, Color.Transparent)))
-                .then(if (gold) Modifier.border(1.dp, GoldAccent.copy(alpha = 0.6f), shape) else Modifier)
-                .padding(horizontal = Spacing.md, vertical = Spacing.sm),
-        ) {
-            Text(stringResource(R.string.safe_to_spend_today), style = MaterialTheme.typography.labelSmall, color = if (gold) Color.White.copy(alpha = 0.8f) else c.muted, maxLines = 1)
-            if (plan.enabled) {
-                Text(
-                    "\u200E" + Fmt.money(plan.daily, s),
-                    style = if (gold) MaterialTheme.typography.headlineSmall else MaterialTheme.typography.titleLarge,
-                    fontWeight = FontWeight.Bold,
-                    color = if (gold) Color(0xFFF3E3BC) else if (plan.daily > 0) c.income else c.muted, maxLines = 1,
-                )
-                Text(stringResource(R.string.safe_to_spend_days_left, plan.daysLeft), style = MaterialTheme.typography.labelSmall, color = if (gold) Color.White.copy(alpha = 0.8f) else c.muted, maxLines = 1)
-            } else {
-                Text(
-                    stringResource(R.string.safe_to_spend_set_payday), style = MaterialTheme.typography.labelLarge,
-                    color = if (gold) GoldAccent else MaterialTheme.colorScheme.primary, maxLines = 1,
-                )
-            }
         }
     }
 }

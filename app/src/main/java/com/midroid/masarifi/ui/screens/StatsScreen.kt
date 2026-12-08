@@ -182,7 +182,7 @@ private fun PieTab(all: List<Txn>, cats: List<Category>, ym: YearMonth, s: AppSe
             }
         }
         if (data.isEmpty()) item { EmptyState(stringResource(R.string.empty_month)) }
-        items(data) { sl ->
+        items(data, key = { it.label + "\u0000" + it.categoryId }) { sl ->
             val pct = if (total > 0) sl.amount * 100.0 / total else 0.0
             androidx.compose.material3.ListItem(
                 modifier = Modifier.fillMaxWidth().clickable {
@@ -251,7 +251,7 @@ private fun TrendTab(all: List<Txn>, cats: List<Category>, ym: YearMonth, s: App
                 }
             }
         }
-        items(compare) { (label, curA, prevA) ->
+        items(compare, key = { it.first }) { (label, curA, prevA) ->
             Row(Modifier.padding(horizontal = Spacing.sm, vertical = Spacing.sm), verticalAlignment = Alignment.CenterVertically) {
                 Text(label, Modifier.weight(1f), maxLines = 1, style = MaterialTheme.typography.bodyMedium)
                 Text(Fmt.money(prevA, s, false), Modifier.width(90.dp), textAlign = TextAlign.End, style = MaterialTheme.typography.bodyMedium, color = c.muted)
@@ -461,7 +461,7 @@ private fun BudgetTab(vm: AppViewModel, all: List<Txn>, cats: List<Category>, ym
             }
             Text(stringResource(R.string.budget_hint), style = MaterialTheme.typography.bodySmall, color = c.muted, modifier = Modifier.padding(Spacing.sm))
         }
-        items(cats.filter { it.type == TxnType.EXPENSE }) { cat ->
+        items(cats.filter { it.type == TxnType.EXPENSE }, key = { it.id }) { cat ->
             val spent = exp.filter { it.categoryId == cat.id }.sumOf { it.amount }
             val b = bmap[cat.id] ?: 0L
             Column(Modifier.fillMaxWidth().clickable { editing = cat.id to cat.name(s.arabic) }.padding(horizontal = Spacing.sm, vertical = 10.dp)) {

@@ -73,13 +73,17 @@ fun MonthSwitcher(label: String, onPrev: () -> Unit, onNext: () -> Unit, modifie
 }
 
 @Composable
-fun SummaryRow(income: Long, expense: Long, s: AppSettings) {
+fun SummaryRow(income: Long, expense: Long, s: AppSettings, safeToday: Long? = null) {
     val c = AppTheme.colors
     SummaryCard(
         listOf(
             Triple(stringResource(R.string.income), Fmt.money(income, s, false), c.income),
             Triple(stringResource(R.string.expenses), Fmt.money(expense, s, false), c.expense),
-            Triple(stringResource(R.string.total), Fmt.money(income - expense, s, false), MaterialTheme.colorScheme.onSurface),
+            if (safeToday != null) {
+                Triple(stringResource(R.string.safe_to_spend_today), Fmt.money(safeToday, s, false), MaterialTheme.colorScheme.primary)
+            } else {
+                Triple(stringResource(R.string.total), Fmt.money(income - expense, s, false), MaterialTheme.colorScheme.onSurface)
+            },
         ),
         footer = if (s.arabic) s.currencyInfo.nameAr else s.currencyInfo.nameEn,
     )
