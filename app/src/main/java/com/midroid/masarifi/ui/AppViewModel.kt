@@ -61,41 +61,6 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.time.YearMonth
 
-/** Money Manager import dialog state. */
-sealed interface MmUi {
-    data object Reading : MmUi
-    data class Preview(val plan: MmPlan) : MmUi
-    data object Importing : MmUi
-    data class Done(val result: MmImportResult) : MmUi
-    /** code: legacy_xls | no_header | generic */
-    data class Error(val code: String) : MmUi
-}
-
-/** Device-sync dialog state. */
-sealed interface SyncUi {
-    data object Busy : SyncUi
-    data class ConfirmOpen(val uri: Uri, val label: String, val items: Int, val devices: List<String>) : SyncUi
-    data class Mismatch(val newId: String, val oldId: String) : SyncUi
-    data class Error(val code: String) : SyncUi
-}
-
-/** Restore-from-backup dialog state. */
-sealed interface RestoreUi {
-    data object Reading : RestoreUi
-    data class Preview(val data: BackupData) : RestoreUi
-    data object Restoring : RestoreUi
-    /** code: newer | invalid | generic */
-    data class Error(val code: String) : RestoreUi
-    /** App CSV export picked under «استعادة»: merged into the current data (duplicates skipped). */
-    data class CsvConfirm(val uri: Uri, val rows: Int) : RestoreUi
-}
-
-/** Snackbar with an "undo" action after a bulk delete. */
-data class UndoEvent(val message: String, val rows: List<Txn>)
-
-/** Per-account computed balance. */
-data class AccountBalance(val account: Account, val balance: Long)
-
 class AppViewModel(application: Application) : AndroidViewModel(application) {
     private val app = application.app
     val repo = app.repository
@@ -103,28 +68,29 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
 
     val settings: StateFlow<AppSettings> = settingsStore.state
 
-    val txns: StateFlow<List<Txn>> = repo.txnDao.observeAll().stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
+    val txns: StateFlow<List<Txn>> = repo.txnDao.observeAll().stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
     /** Subscriptions inferred from the expense history (read-only; see [SubscriptionInference]). */
     val subscriptions: StateFlow<List<SubscriptionInference.Subscription>> =
         txns.map { list -> SubscriptionInference.infer(list.map { SubscriptionInference.Charge.of(it) }) }
-            .stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
+            .flowOn(Dispatchers.Default)
+            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
     /** Every account, including soft-deleted ones (needed so transaction labels keep the original name). */
-    val allAccounts: StateFlow<List<Account>> = repo.accountDao.observeAll().stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
+    val allAccounts: StateFlow<List<Account>> = repo.accountDao.observeAll().stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
     /** Active accounts (not in the deleted bin). Hidden accounts stay in this list. */
     val accounts: StateFlow<List<Account>> = allAccounts.map { list -> list.filter { it.deletedAt == null } }
-        .stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
     val deletedAccounts: StateFlow<List<Account>> = allAccounts.map { list -> list.filter { it.deletedAt != null } }
-        .stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
-    val categories: StateFlow<List<Category>> = repo.categoryDao.observeAll().stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
-    val budgets: StateFlow<List<Budget>> = repo.budgetDao.observeAll().stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
-    val recurring: StateFlow<List<Recurring>> = repo.recurringDao.observeAll().stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
-    val merchantRules: StateFlow<List<MerchantRule>> = repo.merchantRuleDao.observeAll().stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
-    val smsImportedCount: StateFlow<Int> = repo.smsLogDao.observeImportedCount().stateIn(viewModelScope, SharingStarted.Eagerly, 0)
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+    val categories: StateFlow<List<Category>> = repo.categoryDao.observeAll().stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+    val budgets: StateFlow<List<Budget>> = repo.budgetDao.observeAll().stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+    val recurring: StateFlow<List<Recurring>> = repo.recurringDao.observeAll().stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+    val merchantRules: StateFlow<List<MerchantRule>> = repo.merchantRuleDao.observeAll().stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+    val smsImportedCount: StateFlow<Int> = repo.smsLogDao.observeImportedCount().stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), 0)
 
     val month = MutableStateFlow(YearMonth.now())
 
     // ---------------- warranties («الضمانات», 2.5.0) ----------------
-    val warranties: StateFlow<List<com.midroid.masarifi.warranty.Warranty>> = repo.warrantyDao.observeAll().stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
+    val warranties: StateFlow<List<com.midroid.masarifi.warranty.Warranty>> = repo.warrantyDao.observeAll().stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
     val warrantyImages: com.midroid.masarifi.warranty.WarrantyImages get() = getApplication<android.app.Application>().app.warrantyImages
     fun saveWarranty(w: com.midroid.masarifi.warranty.Warranty, removedImages: List<String> = emptyList()) = viewModelScope.launch(Dispatchers.IO) {
         val x = w.copy(updatedAt = System.currentTimeMillis())
@@ -167,10 +133,10 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
     private val goalDao = repo.database.goalDao()
     private val debtDao = repo.database.debtDao()
 
-    val goals: StateFlow<List<SavingsGoal>> = goalDao.observeGoals().stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
-    val goalContributions: StateFlow<List<GoalContribution>> = goalDao.observeContributions().stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
-    val debts: StateFlow<List<Debt>> = debtDao.observeDebts().stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
-    val debtSettlements: StateFlow<List<DebtSettlement>> = debtDao.observeSettlements().stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
+    val goals: StateFlow<List<SavingsGoal>> = goalDao.observeGoals().stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+    val goalContributions: StateFlow<List<GoalContribution>> = goalDao.observeContributions().stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+    val debts: StateFlow<List<Debt>> = debtDao.observeDebts().stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+    val debtSettlements: StateFlow<List<DebtSettlement>> = debtDao.observeSettlements().stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
 
     fun saveGoal(g: SavingsGoal) = viewModelScope.launch(Dispatchers.IO) {
         val x = g.copy(updatedAt = System.currentTimeMillis())
@@ -188,7 +154,7 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     // ---------------- shopping lists (feature b, local only) ----------------
-    val shoppingLists: StateFlow<List<ShoppingList>> = repo.shoppingDao.observeLists().stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
+    val shoppingLists: StateFlow<List<ShoppingList>> = repo.shoppingDao.observeLists().stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
     fun shoppingItems(listId: Long): Flow<List<ShoppingItem>> = repo.shoppingDao.observeItems(listId)
 
     fun saveShoppingList(l: ShoppingList) = viewModelScope.launch(Dispatchers.IO) {
@@ -201,7 +167,7 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
     fun deleteShoppingItem(i: ShoppingItem) = viewModelScope.launch(Dispatchers.IO) { repo.shoppingDao.deleteItem(i) }
 
     // ---------------- trip budgets («ميزانيات السفر», feature 2) ----------------
-    val trips: StateFlow<List<Trip>> = repo.tripDao.observeAll().stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
+    val trips: StateFlow<List<Trip>> = repo.tripDao.observeAll().stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
     fun saveTrip(t: Trip) = viewModelScope.launch(Dispatchers.IO) {
         if (t.id == 0L) repo.tripDao.insert(t) else repo.tripDao.update(t)
     }
@@ -211,9 +177,9 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
 
     // ---------------- installments + جمعية (feature 1) ----------------
     val installmentPlans: StateFlow<List<InstallmentPlan>> =
-        repo.installmentDao.observeAll().stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
+        repo.installmentDao.observeAll().stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
     val jamaiya: StateFlow<List<Jamaiya>> =
-        repo.jamaiyaDao.observeAll().stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
+        repo.jamaiyaDao.observeAll().stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
 
     fun saveInstallment(p: InstallmentPlan) = viewModelScope.launch(Dispatchers.IO) {
         if (p.id == 0L) repo.installmentDao.insert(p) else repo.installmentDao.update(p)
@@ -355,8 +321,8 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
     /** Set by the Quick Settings tile: open the one-sentence quick add sheet. */
     val openQuickAdd = MutableStateFlow(false)
 
-    val bills: StateFlow<List<com.midroid.masarifi.bills.Bill>> = repo.billDao.observeAll().stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
-    val billPayments: StateFlow<List<com.midroid.masarifi.bills.BillPayment>> = repo.billDao.observePayments().stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
+    val bills: StateFlow<List<com.midroid.masarifi.bills.Bill>> = repo.billDao.observeAll().stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+    val billPayments: StateFlow<List<com.midroid.masarifi.bills.BillPayment>> = repo.billDao.observePayments().stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
 
     /** "Today" for bill states (overridable by screenshot tests). */
     var todayOverride: java.time.LocalDate? = null
@@ -731,7 +697,7 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
     val uncategorizedCount: StateFlow<Int> = combine(txns, categories) { t, c ->
         val ids = c.map { it.id }.toSet()
         t.count { it.type != TxnType.TRANSFER && ((it.categoryId != null && it.categoryId !in ids) || (it.categoryId == null && it.isAuto)) }
-    }.stateIn(viewModelScope, SharingStarted.Eagerly, 0)
+    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), 0)
 
     fun relinkPlan(uri: Uri?) = viewModelScope.launch(Dispatchers.IO) {
         relinkError.value = false
@@ -762,12 +728,12 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
 
     // ---------------- duplicates ----------------
 
-    val dismissedPairs: StateFlow<List<String>> = repo.dupDao.observeDismissed().stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
+    val dismissedPairs: StateFlow<List<String>> = repo.dupDao.observeDismissed().stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
 
     val dupGroups: StateFlow<List<DupGroup>> = combine(txns, dismissedPairs, settings, billPayments) { t, d, s, p ->
         val billUuids = p.mapNotNull { it.txnUuid }.toHashSet()
         DuplicateDetector.scan(t, s.dupWindowHours, d.toHashSet(), t.filter { it.uuid in billUuids }.map { it.id }.toHashSet())
-    }.flowOn(Dispatchers.Default).stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
+    }.flowOn(Dispatchers.Default).stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
 
     /** Existing transactions that look like [draft] (same type + amount within the window). */
     fun conflictsFor(draft: Txn): List<Txn> = DuplicateDetector.manualConflicts(draft, txns.value, settings.value.dupWindowHours)
@@ -833,7 +799,7 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
     // ---- SMS repair tool ----
     val repairPlan = MutableStateFlow<List<com.midroid.masarifi.data.repair.RepairItem>?>(null)
     val repairBusy = MutableStateFlow(false)
-    val lastRepair: StateFlow<com.midroid.masarifi.data.RepairBatch?> = repo.repairDao.observeLatest().stateIn(viewModelScope, SharingStarted.Eagerly, null)
+    val lastRepair: StateFlow<com.midroid.masarifi.data.RepairBatch?> = repo.repairDao.observeLatest().stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
     fun scanRepair() = viewModelScope.launch {
         repairBusy.value = true
         repairPlan.value = withContext(Dispatchers.IO) { repo.planRepair() }
@@ -854,7 +820,7 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
 
     // ---- Card / account mappings (SMS last 4 digits → account), stored on the device only ----
     val cardMappings: StateFlow<List<com.midroid.masarifi.data.CardMapping>> =
-        repo.cardMappingDao.observeAll().stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
+        repo.cardMappingDao.observeAll().stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
     fun saveCardMapping(m: com.midroid.masarifi.data.CardMapping) = viewModelScope.launch(Dispatchers.IO) {
         if (m.id == 0L) repo.cardMappingDao.insert(m.copy(source = 0)) else repo.cardMappingDao.update(m.copy(source = 0))
     }
@@ -868,7 +834,7 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
             val sms = t.filter { it.isAuto }.map { it.accountId }.toSet()
             a.filter { it.id in sms && it.id !in mapped && it.cardLast4.isNullOrBlank() }
         }
-    }.stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
+    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
     fun dismissCardBanner() { settingsStore.setFlag(CARD_BANNER_FLAG); cardBannerDismissed.value = true }
 
     fun setWalletTopups(list: List<com.midroid.masarifi.sms.WalletTopup>?) =
