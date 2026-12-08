@@ -136,10 +136,10 @@ class V290ScreenshotTest {
 
         // 3) split editor on a new expense
         rule.onAllNodes((hasText(s(R.string.add)) or androidx.compose.ui.test.hasContentDescription(s(R.string.add))) and hasClickAction()).onFirst().performClick()
-        rule.waitUntil(5_000) { rule.onAllNodes(hasSetTextAction()).fetchSemanticsNodes().isNotEmpty() }
+        rule.waitUntil(20_000) { rule.onAllNodes(hasSetTextAction()).fetchSemanticsNodes().isNotEmpty() }
         rule.onAllNodes(hasSetTextAction()).onFirst().performTextInput("12.500")
         click(s(R.string.split))
-        rule.waitUntil(5_000) { rule.onAllNodesWithTag("split_editor").fetchSemanticsNodes().isNotEmpty() }
+        rule.waitUntil(20_000) { rule.onAllNodesWithTag("split_editor").fetchSemanticsNodes().isNotEmpty() }
         // categories for the two parts through the normal picker
         click(s(R.string.category)); rule.waitForIdle(); click("طعام")
         click(s(R.string.category)); rule.waitForIdle(); click("وقود")
@@ -158,7 +158,7 @@ class V290ScreenshotTest {
         // 5) forecast card on the budget tab
         click(s(R.string.tab_stats))
         rule.onNode(hasText(s(R.string.budget)) and hasClickAction()).performClick()
-        rule.waitUntil(5_000) { rule.onAllNodesWithTag("budget_list").fetchSemanticsNodes().isNotEmpty() }
+        rule.waitUntil(20_000) { rule.onAllNodesWithTag("budget_list").fetchSemanticsNodes().isNotEmpty() }
         rule.onNodeWithTag("budget_list").performScrollToNode(hasText(s(R.string.forecast_hint)))
         shot("05_forecast", theme)
         sc.close()

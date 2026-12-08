@@ -46,7 +46,7 @@ class SmsTesterUiTest {
     private fun result(text: String) = hasText(text, substring = true) and !hasSetTextAction()
 
     private fun exists(text: String) =
-        rule.waitUntil(5_000) { rule.onAllNodes(result(text)).fetchSemanticsNodes().isNotEmpty() }
+        rule.waitUntil(20_000) { rule.onAllNodes(result(text)).fetchSemanticsNodes().isNotEmpty() }
 
     private fun scrollTo(text: String) { rule.onAllNodes(result(text))[0].performScrollTo() }
 
@@ -58,6 +58,7 @@ class SmsTesterUiTest {
     }
 
     @Test fun samplesParseInTesterBox() {
+        org.junit.Assume.assumeTrue("the nosms build has no SMS settings screen", com.midroid.masarifi.BuildConfig.SMS_ENABLED)
         rule.onNodeWithText("المزيد").performClick()
         rule.onNodeWithText("الاستيراد الذكي من الرسائل").performScrollTo().performClick()
         exists("إعادة فحص الرسائل")

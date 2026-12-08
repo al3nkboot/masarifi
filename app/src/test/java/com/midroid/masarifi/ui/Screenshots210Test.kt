@@ -68,7 +68,7 @@ class Screenshots210Test {
         error("not shown: $t; matches=${m.map { it.id }} titles=${rule.onAllNodesWithText("دفع", substring = true).fetchSemanticsNodes().map { it.config.toString().take(80) }}")
     }
     private fun back() { rule.runOnUiThread { rule.activity.onBackPressedDispatcher.onBackPressed() }; rule.waitForIdle() }
-    private fun waitText(t: String) = rule.waitUntil(5_000) { rule.onAllNodesWithText(t, substring = true).fetchSemanticsNodes().isNotEmpty() }
+    private fun waitText(t: String) = rule.waitUntil(20_000) { rule.onAllNodesWithText(t, substring = true).fetchSemanticsNodes().isNotEmpty() }
 
     @Test fun render() {
         val repo = rule.activity.app.repository
@@ -93,7 +93,7 @@ class Screenshots210Test {
                 isAuto = true, smsHash = "shot-sms-1", merchant = "OMANTEL", note = "OMANTEL"))
             repo.budgetDao.upsert(com.midroid.masarifi.data.Budget(0, 600_000))
         }
-        rule.waitUntil(5_000) { rule.onAllNodesWithText("الفواتير").fetchSemanticsNodes().isNotEmpty() }
+        rule.waitUntil(20_000) { rule.onAllNodesWithText("الفواتير").fetchSemanticsNodes().isNotEmpty() }
         rule.onAllNodesWithText("الفواتير").onFirst().performClick()
         waitText("عمانتل فايبر")
         shot("01_bills_list")

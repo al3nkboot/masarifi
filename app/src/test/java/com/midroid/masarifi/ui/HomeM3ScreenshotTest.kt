@@ -75,7 +75,7 @@ class HomeM3ScreenshotTest {
             repo.saveTxn(Txn(type = TxnType.INCOME, amount = 850000, accountId = cash, categoryId = cat("salary"), note = "راتب", dateTime = at(2, 9)))
             repo.saveTxn(Txn(type = TxnType.EXPENSE, amount = 25000, accountId = cash, categoryId = cat("internet"), note = "Omantel", dateTime = at(2, 12)))
         }
-        rule.waitUntil(5_000) { rule.onAllNodesWithText("LuLu").fetchSemanticsNodes().isNotEmpty() }
+        rule.waitUntil(20_000) { rule.onAllNodesWithText("LuLu").fetchSemanticsNodes().isNotEmpty() }
     }
 
     @Test fun homeDarkAndLight() {

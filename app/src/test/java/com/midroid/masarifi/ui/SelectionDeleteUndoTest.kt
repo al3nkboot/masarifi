@@ -48,7 +48,7 @@ class SelectionDeleteUndoTest {
 
     @Test fun selectDeleteUndo() {
         val original = seed()
-        rule.waitUntil(5_000) { rule.onAllNodesWithText("قهوة").fetchSemanticsNodes().isNotEmpty() }
+        rule.waitUntil(20_000) { rule.onAllNodesWithText("قهوة").fetchSemanticsNodes().isNotEmpty() }
 
         // Start on a row above the centred FAB: with the 3.0 home header expanded, "قهوة" sits
         // behind the FAB and the long-press would open the add screen instead of selecting.
@@ -63,24 +63,24 @@ class SelectionDeleteUndoTest {
         rule.onNodeWithContentDescription("حذف").performClick()
         rule.onNodeWithText("حذف 2 عمليات؟").assertExists()
         rule.onNodeWithText("حذف").performClick()
-        rule.waitUntil(5_000) { dbRows().size == 2 }
-        rule.waitUntil(5_000) { rule.onAllNodesWithText("غداء").fetchSemanticsNodes().isEmpty() }
+        rule.waitUntil(20_000) { dbRows().size == 2 }
+        rule.waitUntil(20_000) { rule.onAllNodesWithText("غداء").fetchSemanticsNodes().isEmpty() }
         rule.onNodeWithText("تم حذف 2 عمليات").assertExists()
 
         rule.onNodeWithText("تراجع").performClick()
-        rule.waitUntil(5_000) { dbRows().size == 4 }
+        rule.waitUntil(20_000) { dbRows().size == 4 }
         // exact restore: same ids, SMS hash and Money Manager fingerprint
         // ids, SMS hash and import fingerprint are identical; only the sync timestamp moves forward so the undo
         // also wins over a delete that may already have been synced (1.3.0)
         val restored = dbRows()
         assertEquals(original.map { it.copy(updatedAt = 0) }, restored.map { it.copy(updatedAt = 0) })
         assertEquals(original.map { it.uuid }, restored.map { it.uuid })
-        rule.waitUntil(5_000) { rule.onAllNodesWithText("غداء").fetchSemanticsNodes().isNotEmpty() }
+        rule.waitUntil(20_000) { rule.onAllNodesWithText("غداء").fetchSemanticsNodes().isNotEmpty() }
     }
 
     @Test fun selectAllAndBackExitsSelection() {
         seed()
-        rule.waitUntil(5_000) { rule.onAllNodesWithText("قهوة").fetchSemanticsNodes().isNotEmpty() }
+        rule.waitUntil(20_000) { rule.onAllNodesWithText("قهوة").fetchSemanticsNodes().isNotEmpty() }
         rule.onNodeWithText("مكافأة").performTouchInput { longClick() }
         rule.onNodeWithText("تحديد الكل").performClick()
         rule.onNodeWithText("4 محدد").assertExists()

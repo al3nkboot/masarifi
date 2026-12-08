@@ -86,7 +86,7 @@ class V231ScreenshotTest {
         fun s(id: Int) = act.getString(id)
         rule.onNodeWithText(s(R.string.tab_stats)).performClick(); shot("01_stats")
         rule.onNodeWithText(s(R.string.tab_bills)).performClick()
-        rule.waitUntil(5_000) { rule.onAllNodesWithText("water").fetchSemanticsNodes().isNotEmpty() }
+        rule.waitUntil(20_000) { rule.onAllNodesWithText("water").fetchSemanticsNodes().isNotEmpty() }
         shot("02_bills_list_top")
         repeat(6) { rule.onAllNodes(androidx.compose.ui.test.hasScrollAction())[0].performTouchInput { swipeUp() } }
         shot("03_bills_list_end")

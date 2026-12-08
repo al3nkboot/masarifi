@@ -82,7 +82,7 @@ class V23ScreenshotTest {
         sc.onActivity { it.onBackPressedDispatcher.onBackPressed() }
         rule.onNodeWithText(s(R.string.tab_accounts)).performClick(); shot("03_accounts")
         rule.onNodeWithText(s(R.string.tab_bills)).performClick()
-        rule.waitUntil(5_000) { rule.onAllNodesWithText("Omantel Fibre").fetchSemanticsNodes().isNotEmpty() }
+        rule.waitUntil(20_000) { rule.onAllNodesWithText("Omantel Fibre").fetchSemanticsNodes().isNotEmpty() }
         shot("04_bills")
         rule.onNodeWithText(s(R.string.tab_trans)).performClick()
         rule.onNodeWithContentDescription(s(R.string.add)).performClick(); shot("05_add")

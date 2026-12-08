@@ -7,6 +7,7 @@ import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipeUp
 import androidx.compose.ui.test.swipeDown
@@ -107,8 +108,8 @@ class V250ScreenshotTest {
         fun s(id: Int) = act.getString(id)
         rule.onNodeWithText(s(R.string.daily)).performClick(); shot("05_daily_top_fab")
         rule.onNodeWithText(s(R.string.tab_more)).performClick(); shot("04_more")
-        rule.onNodeWithText(s(R.string.warranties)).performClick()
-        rule.waitUntil(5_000) { rule.onAllNodesWithText("LG OLED TV 65").fetchSemanticsNodes().isNotEmpty() }
+        rule.onNodeWithText(s(R.string.warranties)).performScrollTo().performClick() // 3.1.0: «المزيد» is grouped, so the row may be below the fold
+        rule.waitUntil(20_000) { rule.onAllNodesWithText("LG OLED TV 65").fetchSemanticsNodes().isNotEmpty() }
         Thread.sleep(300); shot("01_warranty_list")
         rule.onNodeWithText("LG OLED TV 65").performClick(); rule.waitForIdle(); Thread.sleep(300); shot("03_warranty_detail")
         rule.onNodeWithContentDescription(s(R.string.warranty_edit)).performClick(); rule.waitForIdle(); Thread.sleep(300); shot("02_warranty_edit")

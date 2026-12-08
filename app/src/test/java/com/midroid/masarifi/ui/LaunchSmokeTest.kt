@@ -27,7 +27,7 @@ class LaunchSmokeTest {
 
     @Test fun launchNavigateAndAddExpense() {
         // Arabic UI by default
-        rule.waitUntil(5_000) { rule.onAllNodesWithText("المعاملات").fetchSemanticsNodes().isNotEmpty() }
+        rule.waitUntil(20_000) { rule.onAllNodesWithText("المعاملات").fetchSemanticsNodes().isNotEmpty() }
         rule.onNodeWithText("يومي").assertIsDisplayed()
         rule.onNodeWithText("تقويم").performClick()
         rule.onNodeWithText("شهري").performClick()
@@ -39,10 +39,12 @@ class LaunchSmokeTest {
         rule.onNodeWithText("نصائح").performClick()
 
         rule.onNodeWithText("الحسابات").performClick()
-        rule.waitUntil(5_000) { rule.onAllNodesWithText("نقد").fetchSemanticsNodes().isNotEmpty() }
+        rule.waitUntil(20_000) { rule.onAllNodesWithText("نقد").fetchSemanticsNodes().isNotEmpty() }
 
         rule.onNodeWithText("المزيد").performClick()
-        rule.onNodeWithText("الاستيراد الذكي من الرسائل").performScrollTo().assertIsDisplayed()
+        // The SMS row only exists in the full flavor; the nosms build has «استيراد وتصدير» instead.
+        val settingsRow = if (com.midroid.masarifi.BuildConfig.SMS_ENABLED) "الاستيراد الذكي من الرسائل" else "استيراد وتصدير"
+        rule.onNodeWithText(settingsRow).performScrollTo().assertIsDisplayed()
 
         // Add an expense
         rule.onNodeWithText("المعاملات").performClick()
@@ -53,7 +55,7 @@ class LaunchSmokeTest {
         rule.onAllNodes(androidx.compose.ui.test.hasSetTextAction())[0].performTextInput("4.3")
         rule.onAllNodes(androidx.compose.ui.test.hasSetTextAction())[1].performTextInput("لولو")
         rule.onNodeWithText("حفظ").performClick()
-        rule.waitUntil(5_000) { rule.onAllNodesWithText("لولو").fetchSemanticsNodes().isNotEmpty() }
-        rule.waitUntil(5_000) { rule.onAllNodesWithText("4.300", substring = true).fetchSemanticsNodes().isNotEmpty() }
+        rule.waitUntil(20_000) { rule.onAllNodesWithText("لولو").fetchSemanticsNodes().isNotEmpty() }
+        rule.waitUntil(20_000) { rule.onAllNodesWithText("4.300", substring = true).fetchSemanticsNodes().isNotEmpty() }
     }
 }

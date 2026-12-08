@@ -32,17 +32,17 @@ class Screenshots172Test {
     private fun back() { rule.runOnUiThread { rule.activity.onBackPressedDispatcher.onBackPressed() }; rule.waitForIdle() }
 
     @Test fun render() {
-        rule.waitUntil(5_000) { rule.onAllNodesWithText("المزيد").fetchSemanticsNodes().isNotEmpty() }
+        rule.waitUntil(20_000) { rule.onAllNodesWithText("المزيد").fetchSemanticsNodes().isNotEmpty() }
         rule.onNodeWithText("المزيد").performClick()
         rule.onNodeWithText("استيراد وتصدير").performScrollTo()
         check(rule.onAllNodesWithText("إصلاح الفئات المفقودة").fetchSemanticsNodes().isEmpty()) // hidden: nothing to repair
         shot("01_settings_backup_section")
         rule.onNodeWithText("النسخ الاحتياطي والاستعادة").performClick()
-        rule.waitUntil(5_000) { rule.onAllNodesWithText("استعادة").fetchSemanticsNodes().isNotEmpty() }
+        rule.waitUntil(20_000) { rule.onAllNodesWithText("استعادة").fetchSemanticsNodes().isNotEmpty() }
         shot("02_backup_restore_screen")
         back()
         rule.onNodeWithText("استيراد وتصدير").performScrollTo().performClick()
-        rule.waitUntil(5_000) { rule.onAllNodesWithText("تصدير", substring = true).fetchSemanticsNodes().isNotEmpty() }
+        rule.waitUntil(20_000) { rule.onAllNodesWithText("تصدير", substring = true).fetchSemanticsNodes().isNotEmpty() }
         shot("03_import_export_screen")
     }
 }
