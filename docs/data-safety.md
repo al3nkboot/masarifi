@@ -30,7 +30,7 @@
 - **Android system backup:** disabled (`allowBackup="false"`, `fullBackupContent="false"`, `dataExtractionRules` exclude everything for cloud backup and device transfer).
 - **SMS permissions:** none in the `play` edition (READ_SMS / RECEIVE_SMS and the SMS receiver are stripped from its merged manifest), so no SMS *Permissions Declaration* is needed for Play. The `full` edition keeps them for direct download only.
 - **Target audience:** 18+ / general adults (finance utility).
-- **Privacy policy URL:** `docs/privacy-policy.md` on GitHub (or host it via GitHub Pages).
+- **Privacy policy URL:** `https://al3nkboot.github.io/masarifi/privacy-policy.html` (contact: `hazard7791@gmail.com`).
 - **Independent security review:** No.
 
 ## Consistency check

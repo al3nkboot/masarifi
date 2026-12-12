@@ -27,6 +27,9 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.midroid.masarifi.ui.theme.AppTheme
 
+/** Space the bar takes above the system navigation inset: 80dp bar + 2 × 12dp outer padding. */
+val FloatingNavContentInset = 104.dp
+
 /**
  * Scroll direction tracker for the floating bottom nav: scrolling down hides it, scrolling up
  * brings it back. Small movements accumulate until they pass [thresholdPx], so a finger resting

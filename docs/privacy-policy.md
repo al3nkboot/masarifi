@@ -45,7 +45,7 @@
 
 ## التغييرات والتواصل
 بننشر أي تحديث لهذه السياسة في نفس الصفحة مع تاريخ التحديث.
-للتواصل: [GitHub Issues](https://github.com/al3nkboot/masarifi/issues)
+للتواصل: [GitHub Issues](https://github.com/al3nkboot/masarifi/issues) · [hazard7791@gmail.com](mailto:hazard7791@gmail.com)
 
 ---
 
@@ -96,4 +96,4 @@ The app is a general finance utility, not directed at children, and collects no 
 
 ## Changes and contact
 Updates to this policy will be posted on this page with a new date.
-Contact: [GitHub Issues](https://github.com/al3nkboot/masarifi/issues)
+Contact: [GitHub Issues](https://github.com/al3nkboot/masarifi/issues) · [hazard7791@gmail.com](mailto:hazard7791@gmail.com)

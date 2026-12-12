@@ -192,7 +192,7 @@ fun MoreScreen(vm: AppViewModel, navigate: (Route) -> Unit, modifier: Modifier, 
             AppIcons.Shield,
             stringResource(R.string.privacy_policy),
             stringResource(R.string.privacy_policy_sub),
-            onClick = { openUrl("https://github.com/al3nkboot/masarifi/blob/main/docs/privacy-policy.md") },
+            onClick = { openUrl("https://al3nkboot.github.io/masarifi/privacy-policy.html") },
         )
         SettingRow(
             Icons.Filled.Info,

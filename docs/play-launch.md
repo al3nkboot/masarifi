@@ -24,8 +24,9 @@ Prepared locally; nothing here is published. Signing, Play Console entry and sub
 
 ## Console forms
 
-- Privacy policy: host `docs/privacy-policy.md` at a public URL and paste it in the Console and
-  the store listing (the app already links to the GitHub copy from More → Privacy policy).
+- Privacy policy: `https://al3nkboot.github.io/masarifi/privacy-policy.html` (contact:
+  `hazard7791@gmail.com`). Paste it in the Console and the store listing (the app already links to
+  the same page from More → Privacy policy).
 - Data safety: draft answers in `docs/data-safety.md`; re-check Google's current ML Kit
   data-disclosure guidance before submitting.
 - Financial features declaration: the app is a personal expense tracker; it does not move money,

@@ -145,7 +145,11 @@ private fun HomeScaffold(vm: AppViewModel, navigate: (Route) -> Unit, snackbar: 
     ) { padding ->
         val missing by vm.cardSetupNeeded.collectAsStateWithLifecycle()
         androidx.compose.foundation.layout.Column(
-            Modifier.padding(padding).nestedScroll(navConnection)
+            // The nav floats over the content; keep the viewport above it so rows are not
+            // covered and their taps do not land on the bar.
+            Modifier.padding(padding)
+                .padding(bottom = com.midroid.masarifi.ui.components.FloatingNavContentInset)
+                .nestedScroll(navConnection)
         ) {
             if (com.midroid.masarifi.BuildConfig.SMS_ENABLED && missing.isNotEmpty()) CardSetupBanner(missing.joinToString("، ") { it.name }, onOpen = { navigate(Route.SmsSettings) }, onDismiss = { vm.dismissCardBanner() })
             val m = Modifier.weight(1f)
