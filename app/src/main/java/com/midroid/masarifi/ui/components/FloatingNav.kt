@@ -1,14 +1,17 @@
 package com.midroid.masarifi.ui.components
 
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
@@ -24,11 +27,17 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.midroid.masarifi.ui.theme.AppTheme
 
 /** Space the bar takes above the system navigation inset: 80dp bar + 2 × 12dp outer padding. */
 val FloatingNavContentInset = 104.dp
+
+/** Bottom padding for scrollable home content: clears the floating nav and the system navigation bar. */
+@Composable
+fun floatingNavContentBottomPadding(): Dp =
+    FloatingNavContentInset + WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
 
 /**
  * Scroll direction tracker for the floating bottom nav: scrolling down hides it, scrolling up
@@ -38,8 +47,11 @@ val FloatingNavContentInset = 104.dp
  * Deltas follow Compose nested-scroll signs: negative = content moving up (scrolling down).
  */
 class FloatingNavScroll(private val thresholdPx: Float) {
-    var visible: Boolean = true
-        private set
+    // Backed by a Compose state so the nav and the FAB read one observable source of truth.
+    private val visibleState = androidx.compose.runtime.mutableStateOf(true)
+    var visible: Boolean
+        get() = visibleState.value
+        private set(value) { visibleState.value = value }
     private var accumulated: Float = 0f
 
     /** Feeds one consumed scroll delta; returns the (possibly unchanged) visibility. */
@@ -72,11 +84,11 @@ fun FloatingBottomNav(
 ) {
     AnimatedVisibility(
         visible = visible,
-        enter = slideInVertically(initialOffsetY = { it }) + fadeIn(),
-        exit = slideOutVertically(targetOffsetY = { it }) + fadeOut(),
+        enter = slideInVertically(tween(260, easing = FastOutSlowInEasing), initialOffsetY = { it + 48 }) + fadeIn(tween(200)),
+        exit = slideOutVertically(tween(220, easing = FastOutSlowInEasing), targetOffsetY = { it + 48 }) + fadeOut(tween(180)),
         modifier = modifier,
     ) {
-        Box(Modifier.fillMaxWidth().navigationBarsPadding().padding(horizontal = 16.dp, vertical = 12.dp)) {
+        Box(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp)) {
             Surface(
                 shape = RoundedCornerShape(28.dp),
                 color = MaterialTheme.colorScheme.surfaceContainer,

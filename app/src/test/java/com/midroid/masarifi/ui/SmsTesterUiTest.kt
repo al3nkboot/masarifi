@@ -60,7 +60,10 @@ class SmsTesterUiTest {
     @Test fun samplesParseInTesterBox() {
         org.junit.Assume.assumeTrue("the nosms build has no SMS settings screen", com.midroid.masarifi.BuildConfig.SMS_ENABLED)
         rule.onNodeWithText("المزيد").performClick()
-        rule.onNodeWithText("الاستيراد الذكي من الرسائل").performScrollTo().performClick()
+        // Scroll past the row so it sits above the floating pill, then open it.
+        rule.onNodeWithText("نافذة كشف المكررات").performScrollTo()
+        rule.waitForIdle()
+        rule.onNodeWithText("الاستيراد الذكي من الرسائل").performClick()
         exists("إعادة فحص الرسائل")
         scrollTo("إعادة فحص الرسائل")
         shot("01_sms_settings_rescan")

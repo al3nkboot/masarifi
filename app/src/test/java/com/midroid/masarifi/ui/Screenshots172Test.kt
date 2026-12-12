@@ -41,7 +41,10 @@ class Screenshots172Test {
         rule.waitUntil(20_000) { rule.onAllNodesWithText("استعادة").fetchSemanticsNodes().isNotEmpty() }
         shot("02_backup_restore_screen")
         back()
-        rule.onNodeWithText("استيراد وتصدير").performScrollTo().performClick()
+        // Scroll past the row so it sits above the floating pill, then open it.
+        rule.onNodeWithText("سياسة الخصوصية").performScrollTo()
+        rule.waitForIdle()
+        rule.onNodeWithText("استيراد وتصدير").performClick()
         rule.waitUntil(20_000) { rule.onAllNodesWithText("تصدير", substring = true).fetchSemanticsNodes().isNotEmpty() }
         shot("03_import_export_screen")
     }

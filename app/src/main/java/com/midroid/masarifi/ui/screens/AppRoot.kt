@@ -1,8 +1,15 @@
 package com.midroid.masarifi.ui.screens
 
 import androidx.activity.compose.BackHandler
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.calculateEndPadding
+import androidx.compose.foundation.layout.calculateStartPadding
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.ui.input.nestedscroll.nestedScroll
@@ -25,6 +32,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.midroid.masarifi.R
@@ -118,10 +126,9 @@ private fun HomeScaffold(vm: AppViewModel, navigate: (Route) -> Unit, snackbar: 
     // Floating bottom nav (3.2.0): hides while scrolling down, returns on scroll up / tab change.
     val density = androidx.compose.ui.platform.LocalDensity.current
     val navScroll = androidx.compose.runtime.remember {
-        com.midroid.masarifi.ui.components.FloatingNavScroll(with(density) { 48.dp.toPx() })
+        com.midroid.masarifi.ui.components.FloatingNavScroll(with(density) { 72.dp.toPx() })
     }
-    var navVisible by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(true) }
-    LaunchedEffect(tab) { fabExpanded.value = true; navScroll.show(); navVisible = true }
+    LaunchedEffect(tab) { fabExpanded.value = true; navScroll.show() }
     val navConnection = androidx.compose.runtime.remember {
         object : androidx.compose.ui.input.nestedscroll.NestedScrollConnection {
             override fun onPostScroll(
@@ -130,25 +137,32 @@ private fun HomeScaffold(vm: AppViewModel, navigate: (Route) -> Unit, snackbar: 
                 source: androidx.compose.ui.input.nestedscroll.NestedScrollSource,
             ): androidx.compose.ui.geometry.Offset {
                 // Only real scrolling of the content counts (consumed), not overscroll at the edges.
-                if (consumed.y != 0f) navVisible = navScroll.onScroll(consumed.y)
+                if (consumed.y != 0f) navScroll.onScroll(consumed.y)
                 return androidx.compose.ui.geometry.Offset.Zero
             }
         }
     }
-    val fabBottom by androidx.compose.animation.core.animateDpAsState(
-        targetValue = if (navVisible) 104.dp else 24.dp, label = "fabBottom",
+    val navVisible = navScroll.visible
+    val fabBottom by animateDpAsState(
+        targetValue = if (navVisible) com.midroid.masarifi.ui.components.FloatingNavContentInset else 24.dp,
+        animationSpec = tween(240, easing = FastOutSlowInEasing),
+        label = "fabBottom",
     )
     androidx.compose.runtime.CompositionLocalProvider(com.midroid.masarifi.ui.components.LocalFabExpanded provides fabExpanded) {
     Box(Modifier.fillMaxSize()) {
     Scaffold(
-        snackbarHost = { SnackbarHost(snackbar, Modifier.padding(bottom = 96.dp)) },
+        snackbarHost = { SnackbarHost(snackbar, Modifier.padding(bottom = com.midroid.masarifi.ui.components.FloatingNavContentInset)) },
     ) { padding ->
         val missing by vm.cardSetupNeeded.collectAsStateWithLifecycle()
+        val layoutDirection = androidx.compose.ui.platform.LocalLayoutDirection.current
         androidx.compose.foundation.layout.Column(
-            // The nav floats over the content; keep the viewport above it so rows are not
-            // covered and their taps do not land on the bar.
-            Modifier.padding(padding)
-                .padding(bottom = com.midroid.masarifi.ui.components.FloatingNavContentInset)
+            // Content scrolls edge-to-edge behind the floating nav; only the top and horizontal
+            // system insets apply, since the nav (and its own inset) floats over the content.
+            Modifier.padding(
+                start = padding.calculateStartPadding(layoutDirection),
+                top = padding.calculateTopPadding(),
+                end = padding.calculateEndPadding(layoutDirection),
+            )
                 .nestedScroll(navConnection)
         ) {
             if (com.midroid.masarifi.BuildConfig.SMS_ENABLED && missing.isNotEmpty()) CardSetupBanner(missing.joinToString("، ") { it.name }, onOpen = { navigate(Route.SmsSettings) }, onDismiss = { vm.dismissCardBanner() })
@@ -162,34 +176,43 @@ private fun HomeScaffold(vm: AppViewModel, navigate: (Route) -> Unit, snackbar: 
             }
         }
     }
-    // transactions: rows keep the name on the start side and the amount on the end side, so a centred FAB sits in the empty middle
-    if ((tab == 0 && !vm.selectionActive) || tab == 3) {
-        androidx.compose.material3.ExtendedFloatingActionButton(
-            onClick = { if (tab == 3) navigate(Route.BillEdit()) else navigate(Route.Edit(date = vm.selectedDayForAdd())) },
-            icon = { Icon(Icons.Filled.Add, stringResource(R.string.add)) },
-            text = { Text(stringResource(R.string.add)) },
-            expanded = fabExpanded.value,
-            containerColor = MaterialTheme.colorScheme.primary,
-            contentColor = MaterialTheme.colorScheme.onPrimary,
-            modifier = Modifier
-                .align(if (tab == 0) androidx.compose.ui.Alignment.BottomCenter else androidx.compose.ui.Alignment.BottomEnd)
-                .navigationBarsPadding()
-                .padding(end = 16.dp, bottom = fabBottom),
+    // FAB and nav share one bottom Box: the FAB's bottom padding clears the nav while it is
+    // visible and glides down to 24dp when the nav is hidden, so they never overlap.
+    Box(
+        Modifier
+            .align(androidx.compose.ui.Alignment.BottomCenter)
+            .fillMaxWidth()
+            .navigationBarsPadding()
+    ) {
+        // transactions: rows keep the name on the start side and the amount on the end side, so a centred FAB sits in the empty middle
+        if ((tab == 0 && !vm.selectionActive) || tab == 3) {
+            androidx.compose.material3.ExtendedFloatingActionButton(
+                onClick = { if (tab == 3) navigate(Route.BillEdit()) else navigate(Route.Edit(date = vm.selectedDayForAdd())) },
+                icon = { Icon(Icons.Filled.Add, stringResource(R.string.add)) },
+                text = { Text(stringResource(R.string.add)) },
+                expanded = fabExpanded.value,
+                containerColor = MaterialTheme.colorScheme.primary,
+                contentColor = MaterialTheme.colorScheme.onPrimary,
+                modifier = Modifier
+                    .align(if (tab == 0) androidx.compose.ui.Alignment.BottomCenter else androidx.compose.ui.Alignment.BottomEnd)
+                    .padding(end = if (tab == 0) 0.dp else 16.dp, bottom = fabBottom)
+                    .testTag("home_fab"),
+            )
+        }
+        com.midroid.masarifi.ui.components.FloatingBottomNav(
+            visible = navVisible,
+            selected = tab,
+            items = listOf(
+                R.string.tab_trans to AppIcons.Book,
+                R.string.tab_stats to AppIcons.PieChart,
+                R.string.tab_accounts to AppIcons.Wallet,
+                R.string.tab_bills to AppIcons.Receipt,
+                R.string.tab_more to AppIcons.MoreHoriz,
+            ),
+            onSelect = { tab = it },
+            modifier = Modifier.align(androidx.compose.ui.Alignment.BottomCenter),
         )
     }
-    com.midroid.masarifi.ui.components.FloatingBottomNav(
-        visible = navVisible,
-        selected = tab,
-        items = listOf(
-            R.string.tab_trans to AppIcons.Book,
-            R.string.tab_stats to AppIcons.PieChart,
-            R.string.tab_accounts to AppIcons.Wallet,
-            R.string.tab_bills to AppIcons.Receipt,
-            R.string.tab_more to AppIcons.MoreHoriz,
-        ),
-        onSelect = { tab = it },
-        modifier = Modifier.align(androidx.compose.ui.Alignment.BottomCenter),
-    )
     }
     if (openQuickAdd) QuickAddSheet(vm) { vm.openQuickAdd.value = false }
     }

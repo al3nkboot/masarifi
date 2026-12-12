@@ -49,6 +49,7 @@ import com.midroid.masarifi.ui.components.AppIcons
 import com.midroid.masarifi.ui.components.SectionTitle
 import com.midroid.masarifi.ui.components.SettingRow
 import com.midroid.masarifi.ui.components.SwitchRow
+import com.midroid.masarifi.ui.components.floatingNavContentBottomPadding
 import com.midroid.masarifi.ui.theme.AppTheme
 import com.midroid.masarifi.util.Currencies
 import com.midroid.masarifi.util.UpdateChecker
@@ -68,6 +69,7 @@ fun MoreScreen(vm: AppViewModel, navigate: (Route) -> Unit, modifier: Modifier, 
     val exportedFmt = stringResource(R.string.exported_n)
     val importedFmt = stringResource(R.string.imported_n)
     val failed = stringResource(R.string.operation_failed)
+    val bottomInset = maxOf(Spacing.fabClearance, floatingNavContentBottomPadding())
 
     val exportLauncher = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("text/csv")) { uri ->
         if (uri != null) vm.exportCsv(uri) { n -> if (n < 0) failed else String.format(java.util.Locale.US, exportedFmt, n) }
@@ -201,7 +203,7 @@ fun MoreScreen(vm: AppViewModel, navigate: (Route) -> Unit, modifier: Modifier, 
             onClick = { openUrl("https://x.com/midroid5G") },
         )
         HorizontalDivider(color = AppTheme.colors.divider)
-        androidx.compose.foundation.layout.Spacer(Modifier.padding(bottom = Spacing.fabClearance))
+        androidx.compose.foundation.layout.Spacer(Modifier.padding(bottom = bottomInset))
     }
 
     MmImportDialogs(vm)

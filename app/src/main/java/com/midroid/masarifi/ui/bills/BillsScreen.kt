@@ -73,6 +73,7 @@ import com.midroid.masarifi.ui.components.ConfirmDialog
 import com.midroid.masarifi.ui.components.EmptyState
 import com.midroid.masarifi.ui.components.MonthSwitcher
 import com.midroid.masarifi.ui.components.SectionTitle
+import com.midroid.masarifi.ui.components.floatingNavContentBottomPadding
 import com.midroid.masarifi.ui.theme.AppTheme
 import com.midroid.masarifi.ui.theme.Brand
 import java.time.DayOfWeek
@@ -153,6 +154,7 @@ private fun BillList(bills: List<Bill>, cats: List<Category>, s: AppSettings, to
     val groups = remember(bills, today) {
         bills.groupBy { BillLogic.state(it, today).let { st -> if (st == BillState.DUE_TODAY) BillState.SOON else st } }
     }
+    val bottomInset = maxOf(Spacing.fabClearance, floatingNavContentBottomPadding())
     LazyColumn(Modifier.fillMaxSize(), state = com.midroid.masarifi.ui.components.rememberFabAwareListState()) {
         if (bills.isEmpty()) item { EmptyState(stringResource(R.string.bill_empty)) }
         listOf(BillState.OVERDUE to R.string.bill_sec_overdue, BillState.SOON to R.string.bill_sec_soon, BillState.UPCOMING to R.string.bill_sec_upcoming, BillState.INACTIVE to R.string.bill_sec_inactive)
@@ -163,7 +165,7 @@ private fun BillList(bills: List<Bill>, cats: List<Category>, s: AppSettings, to
                     items(l, key = { it.id }) { b -> BillRow(b, cats.firstOrNull { it.id == b.categoryId }, s, today, { onOpen(b) }, { onPay(b) }) }
                 }
             }
-        item { Spacer(Modifier.height(com.midroid.masarifi.ui.theme.Spacing.fabClearance)) }
+        item { Spacer(Modifier.height(bottomInset)) }
     }
 }
 
@@ -209,6 +211,7 @@ private fun BillCalendar(bills: List<Bill>, payments: List<BillPayment>, s: AppS
     val items = remember(bills, payments, ym) { BillLogic.calendar(bills, payments, ym) }
     val first = if (s.weekStartsSaturday) DayOfWeek.SATURDAY else DayOfWeek.SUNDAY
     val cells = remember(ym, first) { BillLogic.monthGrid(ym, first) }
+    val bottomInset = maxOf(Spacing.fabClearance, floatingNavContentBottomPadding())
     LazyColumn(Modifier.fillMaxSize(), state = com.midroid.masarifi.ui.components.rememberFabAwareListState()) {
         item {
             MonthSwitcher(Fmt.monthTitle(ym, s.arabic), { ym = ym.minusMonths(1) }, { ym = ym.plusMonths(1) }, Modifier.fillMaxWidth(), onLabelClick = { ym = YearMonth.from(today) })
@@ -264,7 +267,7 @@ private fun BillCalendar(bills: List<Bill>, payments: List<BillPayment>, s: AppS
             }
             HorizontalDivider(color = c.divider)
         }
-        item { Spacer(Modifier.height(com.midroid.masarifi.ui.theme.Spacing.fabClearance)) }
+        item { Spacer(Modifier.height(bottomInset)) }
     }
 }
 
@@ -276,13 +279,14 @@ private fun PaymentHistory(vm: AppViewModel, bills: List<Bill>, payments: List<B
     val c = AppTheme.colors
     val byId = bills.associateBy { it.id }
     var deleting by remember { mutableStateOf<BillPayment?>(null) }
+    val bottomInset = maxOf(Spacing.fabClearance, floatingNavContentBottomPadding())
     LazyColumn(Modifier.fillMaxSize()) {
         if (payments.isEmpty()) item { EmptyState(stringResource(R.string.bill_no_history)) }
         payments.groupBy { YearMonth.from(Fmt.toDate(it.paidAt)) }.forEach { (ym, list) ->
             item(key = "m$ym") { SectionTitle(Fmt.monthTitle(ym, s.arabic) + " • " + Fmt.money(list.sumOf { it.amount }, s)) }
             items(list, key = { it.id }) { p -> PaymentRow(p, byId[p.billId]?.name ?: "—", s) { deleting = p } }
         }
-        item { Spacer(Modifier.height(com.midroid.masarifi.ui.theme.Spacing.fabClearance)) }
+        item { Spacer(Modifier.height(bottomInset)) }
     }
     deleting?.let { p ->
         ConfirmDialog(stringResource(R.string.delete), stringResource(R.string.bill_confirm_delete_payment), stringResource(R.string.delete), { vm.deleteBillPayment(p) }, { deleting = null })
