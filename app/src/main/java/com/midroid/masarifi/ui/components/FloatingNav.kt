@@ -1,14 +1,15 @@
 package com.midroid.masarifi.ui.components
 
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
@@ -38,8 +39,11 @@ val FloatingNavContentInset = 104.dp
  * Deltas follow Compose nested-scroll signs: negative = content moving up (scrolling down).
  */
 class FloatingNavScroll(private val thresholdPx: Float) {
-    var visible: Boolean = true
-        private set
+    // Backed by a Compose state so the nav and the FAB read one observable source of truth.
+    private val visibleState = androidx.compose.runtime.mutableStateOf(true)
+    var visible: Boolean
+        get() = visibleState.value
+        private set(value) { visibleState.value = value }
     private var accumulated: Float = 0f
 
     /** Feeds one consumed scroll delta; returns the (possibly unchanged) visibility. */
@@ -72,11 +76,12 @@ fun FloatingBottomNav(
 ) {
     AnimatedVisibility(
         visible = visible,
-        enter = slideInVertically(initialOffsetY = { it }) + fadeIn(),
-        exit = slideOutVertically(targetOffsetY = { it }) + fadeOut(),
+        // Also animate the measured height so a FAB stacked above the bar follows it exactly.
+        enter = slideInVertically(initialOffsetY = { it }) + expandVertically() + fadeIn(),
+        exit = slideOutVertically(targetOffsetY = { it }) + shrinkVertically() + fadeOut(),
         modifier = modifier,
     ) {
-        Box(Modifier.fillMaxWidth().navigationBarsPadding().padding(horizontal = 16.dp, vertical = 12.dp)) {
+        Box(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp)) {
             Surface(
                 shape = RoundedCornerShape(28.dp),
                 color = MaterialTheme.colorScheme.surfaceContainer,
