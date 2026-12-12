@@ -89,6 +89,7 @@ import com.midroid.masarifi.ui.components.TxnSelection
 import com.midroid.masarifi.ui.components.SelectionTopBar
 import com.midroid.masarifi.ui.components.SelectionEffects
 import com.midroid.masarifi.ui.components.rememberTxnSelection
+import com.midroid.masarifi.ui.components.floatingNavContentBottomPadding
 import com.midroid.masarifi.ui.components.click
 import com.midroid.masarifi.ui.theme.AppTheme
 import com.midroid.masarifi.ui.theme.Brand
@@ -434,7 +435,8 @@ fun DailyList(txns: List<Txn>, labels: Labels, s: AppSettings, navigate: (Route)
     if (txns.isEmpty() && carry == 0L) { EmptyState(stringResource(R.string.empty_month)); return }
     val groups = remember(txns) { txns.groupBy { Fmt.toDate(it.dateTime) }.toSortedMap(compareByDescending { it }) }
     val first = FinancialMonth.period(month, s.financialMonthStartDay).start
-    LazyColumn(Modifier.fillMaxSize().testTag("trans_daily_list"), state = com.midroid.masarifi.ui.components.rememberFabAwareListState(), contentPadding = androidx.compose.foundation.layout.PaddingValues(bottom = Spacing.fabClearance)) {
+    val bottomInset = maxOf(Spacing.fabClearance, floatingNavContentBottomPadding())
+    LazyColumn(Modifier.fillMaxSize().testTag("trans_daily_list"), state = com.midroid.masarifi.ui.components.rememberFabAwareListState(), contentPadding = androidx.compose.foundation.layout.PaddingValues(bottom = bottomInset)) {
         val dates = (groups.keys + if (carry != 0L) setOf(first) else emptySet()).sortedDescending()
         dates.forEach { date ->
             val list = groups[date].orEmpty()
@@ -475,6 +477,7 @@ fun CalendarView(vm: AppViewModel, ym: YearMonth, txns: List<Txn>, labels: Label
     val cells = offset + period.days
     val rows = (cells + 6) / 7
     val today = LocalDate.now()
+    val bottomInset = maxOf(Spacing.fabClearance, floatingNavContentBottomPadding())
 
     LazyColumn(Modifier.fillMaxSize(), state = com.midroid.masarifi.ui.components.rememberFabAwareListState()) {
         item {
@@ -528,7 +531,7 @@ fun CalendarView(vm: AppViewModel, ym: YearMonth, txns: List<Txn>, labels: Label
             if (list.isEmpty() && dayCarry == 0L) item { EmptyState(stringResource(R.string.no_transactions_day)) }
             items(list, key = { it.id }) { t -> SelectableTxnRow(t, labels, s, navigate, selection) }
         }
-        item { Spacer(Modifier.height(Spacing.fabClearance)) }
+        item { Spacer(Modifier.height(bottomInset)) }
     }
 }
 
@@ -540,6 +543,7 @@ fun MonthlyList(yearTxns: List<Txn>, all: List<Txn>, year: Int, s: AppSettings, 
     }
     val current = FinancialMonth.label(LocalDate.now(), s.financialMonthStartDay)
     val months = (12 downTo 1).map { YearMonth.of(year, it) }.filter { it <= current || byMonth.containsKey(it) }
+    val bottomInset = maxOf(Spacing.fabClearance, floatingNavContentBottomPadding())
     LazyColumn(Modifier.fillMaxSize()) {
         items(months) { m ->
             val tot = CarryOver.totals(m, all, s.carryOver, startDay = s.financialMonthStartDay)
@@ -562,7 +566,7 @@ fun MonthlyList(yearTxns: List<Txn>, all: List<Txn>, year: Int, s: AppSettings, 
             }
             HorizontalDivider(color = c.divider)
         }
-        item { Spacer(Modifier.height(Spacing.fabClearance)) }
+        item { Spacer(Modifier.height(bottomInset)) }
     }
 }
 
@@ -577,6 +581,7 @@ fun TotalView(vm: AppViewModel, ym: YearMonth, all: List<Txn>, monthTxns: List<T
     val inc = monthTxns.filter { it.type == TxnType.INCOME }.sumOf { it.amount } + maxOf(carry, 0L)
     val balances = vm.balances(accounts, all)
     val overall = budgets.firstOrNull { it.categoryId == 0L }?.amount ?: 0L
+    val bottomInset = maxOf(Spacing.fabClearance, floatingNavContentBottomPadding())
 
     LazyColumn(Modifier.fillMaxSize().padding(horizontal = Spacing.md)) {
         item {
@@ -612,7 +617,7 @@ fun TotalView(vm: AppViewModel, ym: YearMonth, all: List<Txn>, monthTxns: List<T
                 }
             }
         }
-        item { Spacer(Modifier.height(Spacing.fabClearance)) }
+        item { Spacer(Modifier.height(bottomInset)) }
     }
 }
 
@@ -625,6 +630,7 @@ fun NoteView(txns: List<Txn>, labels: Labels, s: AppSettings, navigate: (Route) 
     val groups = remember(txns, type) {
         txns.filter { it.type == type }.groupBy { it.note.trim() }.map { (k, v) -> Triple(k, v.size, v.sumOf { it.amount }) }.sortedByDescending { it.third }
     }
+    val bottomInset = maxOf(Spacing.fabClearance, floatingNavContentBottomPadding())
     Column {
         Row(Modifier.fillMaxWidth().padding(Spacing.sm), horizontalArrangement = Arrangement.Center) {
             TypeToggle(stringResource(R.string.expense), expenseMode, c.expense) { expenseMode = true }
@@ -647,7 +653,7 @@ fun NoteView(txns: List<Txn>, labels: Labels, s: AppSettings, navigate: (Route) 
                 }
                 HorizontalDivider(color = c.divider)
             }
-            item { Spacer(Modifier.height(Spacing.fabClearance)) }
+            item { Spacer(Modifier.height(bottomInset)) }
         }
     }
 }

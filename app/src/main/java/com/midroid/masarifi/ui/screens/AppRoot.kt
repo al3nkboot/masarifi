@@ -1,15 +1,15 @@
 package com.midroid.masarifi.ui.screens
 
 import androidx.activity.compose.BackHandler
-import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.expandVertically
-import androidx.compose.animation.shrinkVertically
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.calculateEndPadding
+import androidx.compose.foundation.layout.calculateStartPadding
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.ui.input.nestedscroll.nestedScroll
@@ -126,7 +126,7 @@ private fun HomeScaffold(vm: AppViewModel, navigate: (Route) -> Unit, snackbar: 
     // Floating bottom nav (3.2.0): hides while scrolling down, returns on scroll up / tab change.
     val density = androidx.compose.ui.platform.LocalDensity.current
     val navScroll = androidx.compose.runtime.remember {
-        com.midroid.masarifi.ui.components.FloatingNavScroll(with(density) { 48.dp.toPx() })
+        com.midroid.masarifi.ui.components.FloatingNavScroll(with(density) { 72.dp.toPx() })
     }
     LaunchedEffect(tab) { fabExpanded.value = true; navScroll.show() }
     val navConnection = androidx.compose.runtime.remember {
@@ -143,17 +143,26 @@ private fun HomeScaffold(vm: AppViewModel, navigate: (Route) -> Unit, snackbar: 
         }
     }
     val navVisible = navScroll.visible
+    val fabBottom by animateDpAsState(
+        targetValue = if (navVisible) com.midroid.masarifi.ui.components.FloatingNavContentInset else 24.dp,
+        animationSpec = tween(240, easing = FastOutSlowInEasing),
+        label = "fabBottom",
+    )
     androidx.compose.runtime.CompositionLocalProvider(com.midroid.masarifi.ui.components.LocalFabExpanded provides fabExpanded) {
     Box(Modifier.fillMaxSize()) {
     Scaffold(
-        snackbarHost = { SnackbarHost(snackbar, Modifier.padding(bottom = 96.dp)) },
+        snackbarHost = { SnackbarHost(snackbar, Modifier.padding(bottom = com.midroid.masarifi.ui.components.FloatingNavContentInset)) },
     ) { padding ->
         val missing by vm.cardSetupNeeded.collectAsStateWithLifecycle()
+        val layoutDirection = androidx.compose.ui.platform.LocalLayoutDirection.current
         androidx.compose.foundation.layout.Column(
-            // The nav floats over the content; keep the viewport above it so rows are not
-            // covered and their taps do not land on the bar.
-            Modifier.padding(padding)
-                .padding(bottom = com.midroid.masarifi.ui.components.FloatingNavContentInset)
+            // Content scrolls edge-to-edge behind the floating nav; only the top and horizontal
+            // system insets apply, since the nav (and its own inset) floats over the content.
+            Modifier.padding(
+                start = padding.calculateStartPadding(layoutDirection),
+                top = padding.calculateTopPadding(),
+                end = padding.calculateEndPadding(layoutDirection),
+            )
                 .nestedScroll(navConnection)
         ) {
             if (com.midroid.masarifi.BuildConfig.SMS_ENABLED && missing.isNotEmpty()) CardSetupBanner(missing.joinToString("، ") { it.name }, onOpen = { navigate(Route.SmsSettings) }, onDismiss = { vm.dismissCardBanner() })
@@ -167,13 +176,13 @@ private fun HomeScaffold(vm: AppViewModel, navigate: (Route) -> Unit, snackbar: 
             }
         }
     }
-    // FAB and nav share one bottom stack: the nav's animated height places the FAB, so they cannot overlap.
-    Column(
+    // FAB and nav share one bottom Box: the FAB's bottom padding clears the nav while it is
+    // visible and glides down to 24dp when the nav is hidden, so they never overlap.
+    Box(
         Modifier
             .align(androidx.compose.ui.Alignment.BottomCenter)
             .fillMaxWidth()
-            .navigationBarsPadding(),
-        horizontalAlignment = androidx.compose.ui.Alignment.CenterHorizontally,
+            .navigationBarsPadding()
     ) {
         // transactions: rows keep the name on the start side and the amount on the end side, so a centred FAB sits in the empty middle
         if ((tab == 0 && !vm.selectionActive) || tab == 3) {
@@ -185,14 +194,10 @@ private fun HomeScaffold(vm: AppViewModel, navigate: (Route) -> Unit, snackbar: 
                 containerColor = MaterialTheme.colorScheme.primary,
                 contentColor = MaterialTheme.colorScheme.onPrimary,
                 modifier = Modifier
-                    .align(if (tab == 0) androidx.compose.ui.Alignment.CenterHorizontally else androidx.compose.ui.Alignment.End)
-                    .padding(end = if (tab == 0) 0.dp else 16.dp)
+                    .align(if (tab == 0) androidx.compose.ui.Alignment.BottomCenter else androidx.compose.ui.Alignment.BottomEnd)
+                    .padding(end = if (tab == 0) 0.dp else 16.dp, bottom = fabBottom)
                     .testTag("home_fab"),
             )
-        }
-        // With the nav hidden this spacer keeps the FAB 24dp above the system navigation inset.
-        AnimatedVisibility(visible = !navVisible, enter = expandVertically(), exit = shrinkVertically()) {
-            Spacer(Modifier.height(24.dp))
         }
         com.midroid.masarifi.ui.components.FloatingBottomNav(
             visible = navVisible,
@@ -205,6 +210,7 @@ private fun HomeScaffold(vm: AppViewModel, navigate: (Route) -> Unit, snackbar: 
                 R.string.tab_more to AppIcons.MoreHoriz,
             ),
             onSelect = { tab = it },
+            modifier = Modifier.align(androidx.compose.ui.Alignment.BottomCenter),
         )
     }
     }

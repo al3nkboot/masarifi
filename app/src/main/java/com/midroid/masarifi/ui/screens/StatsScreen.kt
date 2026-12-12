@@ -76,6 +76,7 @@ import com.midroid.masarifi.ui.components.EmptyState
 import com.midroid.masarifi.ui.components.MonthSwitcher
 import com.midroid.masarifi.ui.components.ProgressBar
 import com.midroid.masarifi.ui.components.TrendBars
+import com.midroid.masarifi.ui.components.floatingNavContentBottomPadding
 import com.midroid.masarifi.ui.theme.AppTheme
 import com.midroid.masarifi.ui.theme.Brand
 import java.time.LocalDate
@@ -184,6 +185,7 @@ private fun PieTab(all: List<Txn>, cats: List<Category>, ym: YearMonth, s: AppSe
     val txns = remember(all, ym, s.financialMonthStartDay) { monthTxns(all, ym, s.financialMonthStartDay) }
     val data = remember(txns, cats, type, s) { slices(txns, cats, type, s, noCat) }
     val total = data.sumOf { it.amount }
+    val bottomInset = maxOf(Spacing.fabClearance, floatingNavContentBottomPadding())
     LazyColumn(Modifier.fillMaxSize()) {
         item {
             val incSum = txns.filter { it.type == TxnType.INCOME }.sumOf { it.amount }
@@ -231,7 +233,7 @@ private fun PieTab(all: List<Txn>, cats: List<Category>, ym: YearMonth, s: AppSe
                 trailingContent = { Text(Fmt.money(sl.amount, s, false), style = com.midroid.masarifi.ui.theme.Amount, fontSize = 15.sp, color = MaterialTheme.colorScheme.onSurface) },
             )
         }
-        item { Spacer(Modifier.height(Spacing.fabClearance)) }
+        item { Spacer(Modifier.height(bottomInset)) }
     }
 }
 
@@ -246,6 +248,7 @@ private fun TrendTab(all: List<Txn>, cats: List<Category>, ym: YearMonth, s: App
     val prev = remember(all, ym, s.financialMonthStartDay) { monthTxns(all, ym.minusMonths(1), s.financialMonthStartDay).filter { it.type == TxnType.EXPENSE } }
     val noCat = stringResource(R.string.no_category)
     val compare = remember(cur, prev, cats, s) { trendRows(cur, prev, cats, s, noCat) }
+    val bottomInset = maxOf(Spacing.fabClearance, floatingNavContentBottomPadding())
     LazyColumn(Modifier.fillMaxSize().padding(horizontal = Spacing.md)) {
         item {
             InfoCard(stringResource(R.string.monthly_trend)) {
@@ -291,7 +294,7 @@ private fun TrendTab(all: List<Txn>, cats: List<Category>, ym: YearMonth, s: App
             }
             HorizontalDivider(color = c.divider)
         }
-        item { Spacer(Modifier.height(Spacing.fabClearance)) }
+        item { Spacer(Modifier.height(bottomInset)) }
     }
 }
 
@@ -325,6 +328,7 @@ private fun BudgetTab(vm: AppViewModel, all: List<Txn>, cats: List<Category>, ym
     val totalBudget = remember(bmap) { BudgetPace.totalBudget(bmap) }
     val daysLeft = remember(ym, s.financialMonthStartDay) { BudgetPace.daysLeft(ym, vm.today(), s.financialMonthStartDay) }
     val paceRatio = remember(ym, s.financialMonthStartDay) { BudgetPace.paceRatio(ym, vm.today(), s.financialMonthStartDay) }
+    val bottomInset = maxOf(Spacing.fabClearance, floatingNavContentBottomPadding())
 
     LazyColumn(Modifier.fillMaxSize().padding(horizontal = Spacing.md).then(Modifier.testTag("budget_list"))) {
         item {
@@ -522,7 +526,7 @@ private fun BudgetTab(vm: AppViewModel, all: List<Txn>, cats: List<Category>, ym
             }
             HorizontalDivider(color = c.divider)
         }
-        item { Spacer(Modifier.height(Spacing.fabClearance)) }
+        item { Spacer(Modifier.height(bottomInset)) }
     }
     editing?.let { (id, name) ->
         AmountInputDialog(stringResource(R.string.set_budget_for, name), bmap[id] ?: 0L, s, onDismiss = { editing = null }, onSave = { vm.setBudget(id, it) })
@@ -613,6 +617,7 @@ private fun TipsTab(vm: AppViewModel, all: List<Txn>, cats: List<Category>, ym: 
     val tips = remember(all, cats, ym, s, budgets) { computeTips(all, cats, ym, s, budgets.firstOrNull { it.categoryId == 0L }?.amount ?: 0L, noCat) }
     val spikes = remember(all, ym, s.financialMonthStartDay) { unusualTxns(all, ym, s.financialMonthStartDay) }
     val byCat = cats.associateBy { it.id }
+    val bottomInset = maxOf(Spacing.fabClearance, floatingNavContentBottomPadding())
     LazyColumn(Modifier.fillMaxSize().padding(horizontal = Spacing.md)) {
         if (tips.isEmpty() && spikes.isEmpty()) item { EmptyState(stringResource(R.string.no_tips)) }
         items(tips) { t ->
@@ -636,7 +641,7 @@ private fun TipsTab(vm: AppViewModel, all: List<Txn>, cats: List<Category>, ym: 
                 }
             }
         }
-        item { Spacer(Modifier.height(Spacing.fabClearance)) }
+        item { Spacer(Modifier.height(bottomInset)) }
     }
 }
 

@@ -87,6 +87,7 @@ import com.midroid.masarifi.ui.Route
 import com.midroid.masarifi.ui.components.AppIcons
 import com.midroid.masarifi.ui.components.ConfirmDialog
 import com.midroid.masarifi.ui.components.EmptyState
+import com.midroid.masarifi.ui.components.floatingNavContentBottomPadding
 import com.midroid.masarifi.ui.theme.AppTheme
 import com.midroid.masarifi.ui.theme.Spacing
 import com.midroid.masarifi.util.Money
@@ -165,6 +166,7 @@ fun AccountsScreen(vm: AppViewModel, navigate: (Route) -> Unit, modifier: Modifi
     val listState = rememberLazyListState()
     val drag = remember { AccDragState() }
     val byGroup = visible.groupBy { it.account.groupType }.toSortedMap()
+    val bottomInset = maxOf(Spacing.fabClearance, floatingNavContentBottomPadding())
 
     Column(modifier.fillMaxSize()) {
         Row(Modifier.fillMaxWidth().padding(horizontal = 4.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -246,7 +248,7 @@ fun AccountsScreen(vm: AppViewModel, navigate: (Route) -> Unit, modifier: Modifi
                     }
                 }
             }
-            item { Spacer(Modifier.height(com.midroid.masarifi.ui.theme.Spacing.fabClearance)) }
+            item { Spacer(Modifier.height(bottomInset)) }
         }
     }
     dlg?.let { d ->

@@ -67,9 +67,10 @@ class FloatingNavFabOverlapTest {
         // Swipe along the side, away from the centred FAB, so the gesture reaches the list.
         fun swipeContent(up: Boolean) = rule.onNodeWithTag("trans_daily_list").performTouchInput {
             val x = width * 0.9f
+            // Stay above the floating nav so the gesture reaches the list, not the pill.
             swipe(
-                start = Offset(x, if (up) height * 0.9f else height * 0.1f),
-                end = Offset(x, if (up) height * 0.1f else height * 0.9f),
+                start = Offset(x, if (up) height * 0.7f else height * 0.1f),
+                end = Offset(x, if (up) height * 0.1f else height * 0.7f),
                 durationMillis = 200,
             )
         }
@@ -81,6 +82,7 @@ class FloatingNavFabOverlapTest {
             "nav should hide after scrolling down",
             rule.onAllNodesWithTag("floating_nav").fetchSemanticsNodes().isEmpty(),
         )
+        rule.waitForIdle()
         val fabWhenHidden = fabBottom()
         assertTrue("FAB should lower when the nav hides", fabWhenHidden > fabWhenVisible)
         assertTrue(
