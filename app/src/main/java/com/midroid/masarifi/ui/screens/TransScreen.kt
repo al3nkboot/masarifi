@@ -75,6 +75,7 @@ import com.midroid.masarifi.data.AppSettings
 import com.midroid.masarifi.data.Category
 import com.midroid.masarifi.data.Txn
 import com.midroid.masarifi.data.CarryOver
+import com.midroid.masarifi.data.FinancialMonth
 import com.midroid.masarifi.data.TxnType
 import com.midroid.masarifi.ui.AppViewModel
 import com.midroid.masarifi.ui.Fmt
@@ -136,13 +137,16 @@ fun TransScreen(vm: AppViewModel, navigate: (Route) -> Unit, modifier: Modifier)
     val labels = rememberLabels(vm)
 
     val isYearTab = tab == 2
-    val range = Fmt.monthRange(ym)
-    val monthTxns = remember(all, ym) { all.filter { it.dateTime in range } }
+    val range = Fmt.monthRange(ym, s.financialMonthStartDay)
+    val monthTxns = remember(all, ym, s.financialMonthStartDay) { all.filter { it.dateTime in range } }
     val monthShown = remember(monthTxns, typeFilter) {
         if (typeFilter == null) monthTxns else monthTxns.filter { it.type == typeFilter }
     }
-    val yearTxns = remember(all, ym.year) {
-        val r = Fmt.startOf(LocalDate.of(ym.year, 1, 1)) until Fmt.startOf(LocalDate.of(ym.year + 1, 1, 1))
+    // The year tab follows the financial year: January's period start to next January's.
+    val yearTxns = remember(all, ym.year, s.financialMonthStartDay) {
+        val from = FinancialMonth.period(YearMonth.of(ym.year, 1), s.financialMonthStartDay).start
+        val to = FinancialMonth.period(YearMonth.of(ym.year + 1, 1), s.financialMonthStartDay).start
+        val r = Fmt.startOf(from) until Fmt.startOf(to)
         all.filter { it.dateTime in r }
     }
     val shown = if (isYearTab) yearTxns else monthTxns
@@ -169,11 +173,11 @@ fun TransScreen(vm: AppViewModel, navigate: (Route) -> Unit, modifier: Modifier)
     androidx.compose.runtime.DisposableEffect(Unit) { onDispose { vm.selectionActive = false } }
 
         // Computed once per month/tab: CarryOver walks the whole history, so it must not run per frame.
-        val period = remember(all, ym, isYearTab, s.carryOver) {
+        val period = remember(all, ym, isYearTab, s.carryOver, s.financialMonthStartDay) {
             if (isYearTab) {
                 val (inc, exp) = CarryOver.incomeExpense(yearTxns)
-                CarryOver.PeriodTotals(inc, exp, CarryOver.carryIn(YearMonth.of(ym.year, 1), all, s.carryOver))
-            } else CarryOver.totals(ym, all, s.carryOver)
+                CarryOver.PeriodTotals(inc, exp, CarryOver.carryIn(YearMonth.of(ym.year, 1), all, s.carryOver, startDay = s.financialMonthStartDay))
+            } else CarryOver.totals(ym, all, s.carryOver, startDay = s.financialMonthStartDay)
         }
 
         // 2.8: Collapsible header offset and measured height state
@@ -354,12 +358,18 @@ fun TransScreen(vm: AppViewModel, navigate: (Route) -> Unit, modifier: Modifier)
                     Modifier.fillMaxWidth(),
                     contentAlignment = Alignment.Center,
                 ) {
-                    MonthSwitcher(
-                        label = if (isYearTab) ym.year.toString() else Fmt.monthTitle(ym, s.arabic),
-                        onPrev = { vm.month.value = if (isYearTab) ym.minusYears(1) else ym.minusMonths(1) },
-                        onNext = { vm.month.value = if (isYearTab) ym.plusYears(1) else ym.plusMonths(1) },
-                        onLabelClick = { vm.month.value = YearMonth.now() },
-                    )
+                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                        MonthSwitcher(
+                            label = if (isYearTab) ym.year.toString() else Fmt.monthTitle(ym, s.arabic),
+                            onPrev = { vm.month.value = if (isYearTab) ym.minusYears(1) else ym.minusMonths(1) },
+                            onNext = { vm.month.value = if (isYearTab) ym.plusYears(1) else ym.plusMonths(1) },
+                            onLabelClick = { vm.month.value = vm.currentFinancialMonth() },
+                        )
+                        // Shifted financial month: show its exact span under the label.
+                        if (!isYearTab) Fmt.financialRangeLabel(ym, s)?.let { rangeLabel ->
+                            Text(rangeLabel, style = MaterialTheme.typography.labelSmall, color = AppTheme.colors.muted)
+                        }
+                    }
                     IconButton(
                         onClick = { navigate(Route.Search) },
                         modifier = Modifier
@@ -399,7 +409,7 @@ fun TransScreen(vm: AppViewModel, navigate: (Route) -> Unit, modifier: Modifier)
                 when (tab) {
                     0 -> DailyList(monthShown, labels, s, navigate, sel, carry = period.carry, month = ym)
                     1 -> CalendarView(vm, ym, monthShown, labels, s, navigate, sel, carry = period.carry)
-                    2 -> MonthlyList(yearTxns, all, ym.year, s, s.carryOver) { m -> vm.month.value = m; tab = 0 }
+                    2 -> MonthlyList(yearTxns, all, ym.year, s) { m -> vm.month.value = m; tab = 0 }
                     3 -> TotalView(vm, ym, all, monthTxns, s, carry = period.carry)
                     else -> NoteView(monthShown, labels, s, navigate, ym)
                 }
@@ -423,7 +433,7 @@ fun TransScreen(vm: AppViewModel, navigate: (Route) -> Unit, modifier: Modifier)
 fun DailyList(txns: List<Txn>, labels: Labels, s: AppSettings, navigate: (Route) -> Unit, sel: TxnSelection? = null, carry: Long = 0, month: YearMonth = YearMonth.now()) {
     if (txns.isEmpty() && carry == 0L) { EmptyState(stringResource(R.string.empty_month)); return }
     val groups = remember(txns) { txns.groupBy { Fmt.toDate(it.dateTime) }.toSortedMap(compareByDescending { it }) }
-    val first = month.atDay(1)
+    val first = FinancialMonth.period(month, s.financialMonthStartDay).start
     LazyColumn(Modifier.fillMaxSize().testTag("trans_daily_list"), state = com.midroid.masarifi.ui.components.rememberFabAwareListState(), contentPadding = androidx.compose.foundation.layout.PaddingValues(bottom = Spacing.fabClearance)) {
         val dates = (groups.keys + if (carry != 0L) setOf(first) else emptySet()).sortedDescending()
         dates.forEach { date ->
@@ -454,13 +464,15 @@ fun SelectableTxnRow(t: Txn, labels: Labels, s: AppSettings, navigate: (Route) -
 @Composable
 fun CalendarView(vm: AppViewModel, ym: YearMonth, txns: List<Txn>, labels: Labels, s: AppSettings, navigate: (Route) -> Unit, selection: TxnSelection? = null, carry: Long = 0L) {
     val c = AppTheme.colors
-    var selected by remember(ym) { mutableStateOf(vm.selectedDay?.takeIf { YearMonth.from(it) == ym }) }
+    // The grid shows the whole financial period, which may span two calendar months.
+    val period = FinancialMonth.period(ym, s.financialMonthStartDay)
+    var selected by remember(ym, s.financialMonthStartDay) { mutableStateOf(vm.selectedDay?.takeIf { it in period }) }
     val byDay = remember(txns) { txns.groupBy { Fmt.toDate(it.dateTime) } }
     val firstDow = if (s.weekStartsSaturday) DayOfWeek.SATURDAY else DayOfWeek.SUNDAY
     val days = (0 until 7).map { firstDow.plus(it.toLong()) }
-    val first = ym.atDay(1)
+    val first = period.start
     val offset = ((first.dayOfWeek.value - firstDow.value) + 7) % 7
-    val cells = offset + ym.lengthOfMonth()
+    val cells = offset + period.days
     val rows = (cells + 6) / 7
     val today = LocalDate.now()
 
@@ -478,10 +490,10 @@ fun CalendarView(vm: AppViewModel, ym: YearMonth, txns: List<Txn>, labels: Label
         items(rows) { r ->
             Row(Modifier.fillMaxWidth()) {
                 for (col in 0 until 7) {
-                    val idx = r * 7 + col - offset + 1
-                    val date = if (idx in 1..ym.lengthOfMonth()) ym.atDay(idx) else null
+                    val idx = r * 7 + col - offset
+                    val date = if (idx in 0 until period.days) first.plusDays(idx.toLong()) else null
                     val list = date?.let { byDay[it] }.orEmpty()
-                    val dayCarry = if (date != null && date.dayOfMonth == 1) carry else 0L
+                    val dayCarry = if (date == first) carry else 0L
                     val inc = list.filter { it.type == TxnType.INCOME }.sumOf { it.amount } + maxOf(dayCarry, 0L)
                     val exp = list.filter { it.type == TxnType.EXPENSE }.sumOf { it.amount } + maxOf(-dayCarry, 0L)
                     Column(
@@ -493,7 +505,9 @@ fun CalendarView(vm: AppViewModel, ym: YearMonth, txns: List<Txn>, labels: Label
                     ) {
                         if (date != null) {
                             Text(
-                                idx.toString(), fontSize = 12.sp,
+                                // A shifted period spans two calendar months: mark days outside the label month.
+                                if (YearMonth.from(date) == ym) date.dayOfMonth.toString() else "${date.dayOfMonth}/${date.monthValue}",
+                                fontSize = 12.sp,
                                 fontWeight = if (date == today) FontWeight.Bold else FontWeight.Normal,
                                 color = if (date == today) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onBackground,
                             )
@@ -508,7 +522,7 @@ fun CalendarView(vm: AppViewModel, ym: YearMonth, txns: List<Txn>, labels: Label
         val sel = selected
         if (sel != null) {
             val list = byDay[sel].orEmpty().sortedByDescending { it.dateTime }
-            val dayCarry = if (sel.dayOfMonth == 1) carry else 0L
+            val dayCarry = if (sel == first) carry else 0L
             item { DayHeader(sel, list, s, onClick = if (selection?.active == true) { { selection.toggleAll(list.map { it.id }) } } else null, carry = dayCarry) }
             if (dayCarry != 0L) item { CarryOverRow(dayCarry, s) }
             if (list.isEmpty() && dayCarry == 0L) item { EmptyState(stringResource(R.string.no_transactions_day)) }
@@ -519,13 +533,16 @@ fun CalendarView(vm: AppViewModel, ym: YearMonth, txns: List<Txn>, labels: Label
 }
 
 @Composable
-fun MonthlyList(yearTxns: List<Txn>, all: List<Txn>, year: Int, s: AppSettings, carryEnabled: Boolean, onOpen: (YearMonth) -> Unit) {
+fun MonthlyList(yearTxns: List<Txn>, all: List<Txn>, year: Int, s: AppSettings, onOpen: (YearMonth) -> Unit) {
     val c = AppTheme.colors
-    val byMonth = remember(yearTxns) { yearTxns.groupBy { YearMonth.from(Fmt.toDate(it.dateTime)) } }
-    val months = (12 downTo 1).map { YearMonth.of(year, it) }.filter { it <= YearMonth.now() || byMonth.containsKey(it) }
+    val byMonth = remember(yearTxns, s.financialMonthStartDay) {
+        yearTxns.groupBy { FinancialMonth.label(Fmt.toDate(it.dateTime), s.financialMonthStartDay) }
+    }
+    val current = FinancialMonth.label(LocalDate.now(), s.financialMonthStartDay)
+    val months = (12 downTo 1).map { YearMonth.of(year, it) }.filter { it <= current || byMonth.containsKey(it) }
     LazyColumn(Modifier.fillMaxSize()) {
         items(months) { m ->
-            val tot = CarryOver.totals(m, all, carryEnabled)
+            val tot = CarryOver.totals(m, all, s.carryOver, startDay = s.financialMonthStartDay)
             val inc = tot.displayIncome
             val exp = tot.displayExpense
             Row(
@@ -534,7 +551,8 @@ fun MonthlyList(yearTxns: List<Txn>, all: List<Txn>, year: Int, s: AppSettings, 
             ) {
                 Column(Modifier.weight(1f)) {
                     Text(Fmt.monthShort(m, s.arabic), fontWeight = FontWeight.SemiBold, style = MaterialTheme.typography.bodyLarge)
-                    Text("1.${m.monthValue} ~ ${m.lengthOfMonth()}.${m.monthValue}", style = MaterialTheme.typography.bodySmall, color = c.muted)
+                    val p = FinancialMonth.period(m, s.financialMonthStartDay)
+                    Text("${p.start.dayOfMonth}.${p.start.monthValue} ~ ${p.endInclusive.dayOfMonth}.${p.endInclusive.monthValue}", style = MaterialTheme.typography.bodySmall, color = c.muted)
                 }
                 Column(horizontalAlignment = Alignment.End) {
                     Text(Fmt.money(inc, s), color = c.income, style = MaterialTheme.typography.bodyMedium)
@@ -553,7 +571,7 @@ fun TotalView(vm: AppViewModel, ym: YearMonth, all: List<Txn>, monthTxns: List<T
     val c = AppTheme.colors
     val accounts by vm.accounts.collectAsStateWithLifecycle()
     val budgets by vm.budgets.collectAsStateWithLifecycle()
-    val prevRange = Fmt.monthRange(ym.minusMonths(1))
+    val prevRange = Fmt.monthRange(ym.minusMonths(1), s.financialMonthStartDay)
     val prevExp = all.filter { it.dateTime in prevRange && it.type == TxnType.EXPENSE }.sumOf { it.amount }
     val exp = monthTxns.filter { it.type == TxnType.EXPENSE }.sumOf { it.amount } + maxOf(-carry, 0L)
     val inc = monthTxns.filter { it.type == TxnType.INCOME }.sumOf { it.amount } + maxOf(carry, 0L)
@@ -618,7 +636,7 @@ fun NoteView(txns: List<Txn>, labels: Labels, s: AppSettings, navigate: (Route) 
             items(groups) { (note, count, sum) ->
                 Row(
                     Modifier.fillMaxWidth().clickable {
-                        val r = Fmt.monthRange(ym)
+                        val r = Fmt.monthRange(ym, s.financialMonthStartDay)
                         navigate(Route.TxnList(title = note.ifBlank { emptyNote }, from = r.first, to = r.last + 1, note = note, type = type))
                     }.padding(horizontal = Spacing.lg, vertical = Spacing.md),
                     verticalAlignment = Alignment.CenterVertically,

@@ -22,14 +22,14 @@ val signingProps: Properties? = listOfNotNull(
 
 android {
     namespace = "com.midroid.masarifi"
-    compileSdk = 35
+    compileSdk = 36
 
     defaultConfig {
         applicationId = "com.midroid.masarifi"
         minSdk = 26
-        targetSdk = 35
-        versionCode = 32
-        versionName = "3.1.0"
+        targetSdk = 36
+        versionCode = 33
+        versionName = "3.2.0"
         ndk {
             abiFilters += "arm64-v8a"
         }
@@ -61,11 +61,26 @@ android {
         compose = true
         buildConfig = true
     }
-    // "full" = bank-SMS import (READ_SMS/RECEIVE_SMS); "nosms" = same app/package without any SMS permission (manual entry only)
+    // "full" = bank-SMS import (READ_SMS/RECEIVE_SMS); "nosms" = same app/package without any SMS
+    // permission (manual entry only); "play" = the Google Play edition: no SMS permission, no
+    // external update check and no external payment link (see src/play/AndroidManifest.xml).
     flavorDimensions += "sms"
     productFlavors {
-        create("full") { dimension = "sms"; buildConfigField("boolean", "SMS_ENABLED", "true") }
-        create("nosms") { dimension = "sms"; buildConfigField("boolean", "SMS_ENABLED", "false") }
+        create("full") {
+            dimension = "sms"
+            buildConfigField("boolean", "SMS_ENABLED", "true")
+            buildConfigField("boolean", "PLAY_STORE", "false")
+        }
+        create("nosms") {
+            dimension = "sms"
+            buildConfigField("boolean", "SMS_ENABLED", "false")
+            buildConfigField("boolean", "PLAY_STORE", "false")
+        }
+        create("play") {
+            dimension = "sms"
+            buildConfigField("boolean", "SMS_ENABLED", "false")
+            buildConfigField("boolean", "PLAY_STORE", "true")
+        }
     }
     testOptions {
         unitTests.isReturnDefaultValues = true

@@ -108,7 +108,11 @@ class V250ScreenshotTest {
         fun s(id: Int) = act.getString(id)
         rule.onNodeWithText(s(R.string.daily)).performClick(); shot("05_daily_top_fab")
         rule.onNodeWithText(s(R.string.tab_more)).performClick(); shot("04_more")
-        rule.onNodeWithText(s(R.string.warranties)).performScrollTo().performClick() // 3.1.0: «المزيد» is grouped, so the row may be below the fold
+        rule.onNodeWithText(s(R.string.warranties)).performScrollTo()
+        // The floating nav overlays the bottom edge the row scrolled to; scroll a little
+        // more (which also hides the nav) so the click lands on the row.
+        rule.onAllNodes(androidx.compose.ui.test.hasScrollAction())[0].performTouchInput { swipeUp() }
+        rule.onNodeWithText(s(R.string.warranties)).performClick()
         rule.waitUntil(20_000) { rule.onAllNodesWithText("LG OLED TV 65").fetchSemanticsNodes().isNotEmpty() }
         Thread.sleep(300); shot("01_warranty_list")
         rule.onNodeWithText("LG OLED TV 65").performClick(); rule.waitForIdle(); Thread.sleep(300); shot("03_warranty_detail")

@@ -69,7 +69,8 @@ class V260ScreenshotTest {
         fun s(id: Int) = act.getString(id)
         rule.onNodeWithText(s(R.string.tab_more)).performClick()
         rule.waitForIdle(); Thread.sleep(200); shot("01_more")
-        rule.onNodeWithText(s(R.string.check_updates)).performScrollTo()
+        // The update check is hidden in the Play edition.
+        if (!com.midroid.masarifi.BuildConfig.PLAY_STORE) rule.onNodeWithText(s(R.string.check_updates)).performScrollTo()
         rule.waitForIdle(); Thread.sleep(200); shot("04_more_about")
         sc.close()
     }

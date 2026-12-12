@@ -7,7 +7,10 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.hasScrollAction
 import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.swipeDown
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.midroid.masarifi.MainActivity
 import org.junit.Assert.assertTrue
@@ -46,7 +49,9 @@ class LaunchSmokeTest {
         val settingsRow = if (com.midroid.masarifi.BuildConfig.SMS_ENABLED) "الاستيراد الذكي من الرسائل" else "استيراد وتصدير"
         rule.onNodeWithText(settingsRow).performScrollTo().assertIsDisplayed()
 
-        // Add an expense
+        // Add an expense. Scrolling down hid the floating nav; scroll back up to reveal it.
+        rule.onNode(hasScrollAction()).performTouchInput { swipeDown() }
+        rule.waitUntil(20_000) { rule.onAllNodesWithText("المعاملات").fetchSemanticsNodes().isNotEmpty() }
         rule.onNodeWithText("المعاملات").performClick()
         rule.onNodeWithContentDescription("إضافة").performClick()
         rule.onNodeWithText("حفظ").assertIsDisplayed()

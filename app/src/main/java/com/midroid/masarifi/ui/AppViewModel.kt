@@ -87,7 +87,11 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
     val merchantRules: StateFlow<List<MerchantRule>> = repo.merchantRuleDao.observeAll().stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
     val smsImportedCount: StateFlow<Int> = repo.smsLogDao.observeImportedCount().stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), 0)
 
-    val month = MutableStateFlow(YearMonth.now())
+    /** Financial month currently shown on Transactions/Stats, labelled by [com.midroid.masarifi.data.FinancialMonth]. */
+    val month = MutableStateFlow(com.midroid.masarifi.data.FinancialMonth.label(java.time.LocalDate.now(), settings.value.financialMonthStartDay))
+
+    fun currentFinancialMonth(): YearMonth =
+        com.midroid.masarifi.data.FinancialMonth.label(today(), settings.value.financialMonthStartDay)
 
     // ---------------- warranties («الضمانات», 2.5.0) ----------------
     val warranties: StateFlow<List<com.midroid.masarifi.warranty.Warranty>> = repo.warrantyDao.observeAll().stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
@@ -375,9 +379,9 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
 
     fun selectedDayForAdd(): Long {
         val now = java.time.LocalDateTime.now()
-        val ym = month.value
-        val day = selectedDay?.takeIf { YearMonth.from(it) == ym }
-            ?: if (ym == YearMonth.from(now)) now.toLocalDate() else ym.atDay(1)
+        val period = com.midroid.masarifi.data.FinancialMonth.period(month.value, settings.value.financialMonthStartDay)
+        val day = selectedDay?.takeIf { it in period }
+            ?: if (now.toLocalDate() in period) now.toLocalDate() else period.start
         return Fmt.toMillis(day.atTime(now.toLocalTime().withSecond(0).withNano(0)))
     }
 

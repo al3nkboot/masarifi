@@ -31,6 +31,11 @@ data class AppSettings(
     val plannedSavings: Long = 0,
     /** Device-only reminder; not synced. */
     val safeToSpendNotify: Boolean = false,
+    /**
+     * Day the financial month starts (1..31, clamped in short months); 1 = the calendar month.
+     * See [FinancialMonth]: with 25, December runs 25 Nov – 24 Dec.
+     */
+    val financialMonthStartDay: Int = 1,
 ) {
     val walletTopupList: List<com.midroid.masarifi.sms.WalletTopup>
         get() = if (walletTopups.isBlank()) com.midroid.masarifi.sms.DefaultSmsConfig.walletTopups
@@ -63,6 +68,7 @@ class SettingsStore(context: Context, prefsName: String = "masarifi_settings") {
         paydayDay = prefs.getInt("paydayDay", 0),
         plannedSavings = prefs.getLong("plannedSavings", 0),
         safeToSpendNotify = prefs.getBoolean("safeToSpendNotify", false),
+        financialMonthStartDay = FinancialMonth.normalize(prefs.getInt("financialMonthStartDay", 1)),
     )
 
     /** When the settings that are shared between synced devices last changed (0 = never changed on this device). */
@@ -96,6 +102,7 @@ class SettingsStore(context: Context, prefsName: String = "masarifi_settings") {
             .putInt("paydayDay", n.paydayDay)
             .putLong("plannedSavings", n.plannedSavings)
             .putBoolean("safeToSpendNotify", n.safeToSpendNotify)
+            .putInt("financialMonthStartDay", FinancialMonth.normalize(n.financialMonthStartDay))
             .apply()
         _state.value = n
     }
@@ -115,7 +122,7 @@ class SettingsStore(context: Context, prefsName: String = "masarifi_settings") {
 
     companion object {
         /** The subset of settings that is shared between synced devices (language/theme/SMS options stay per device). */
-        fun synced(s: AppSettings) = listOf(s.currency, s.weekStartsSaturday, s.dupWindowHours, s.budgetAlerts, s.spikeAlerts, s.carryOver, s.paydayDay, s.plannedSavings)
+        fun synced(s: AppSettings) = listOf(s.currency, s.weekStartsSaturday, s.dupWindowHours, s.budgetAlerts, s.spikeAlerts, s.carryOver, s.paydayDay, s.plannedSavings, s.financialMonthStartDay)
 
         /** Read language synchronously (used in attachBaseContext before the app container exists). */
         fun language(context: Context): String =

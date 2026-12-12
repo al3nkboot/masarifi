@@ -195,7 +195,8 @@ class SyncService(
         }
         val s = settings.current
         add(SyncRecord.live(SETTINGS_UUID, Kind.SETTINGS, settings.syncedUpdatedAt, "currency" to s.currency, "weekStartsSaturday" to s.weekStartsSaturday,
-            "dupWindowHours" to s.dupWindowHours, "budgetAlerts" to s.budgetAlerts, "spikeAlerts" to s.spikeAlerts, "carryOver" to s.carryOver))
+            "dupWindowHours" to s.dupWindowHours, "budgetAlerts" to s.budgetAlerts, "spikeAlerts" to s.spikeAlerts, "carryOver" to s.carryOver,
+            "financialMonthStartDay" to s.financialMonthStartDay))
         dao.tombstones().forEach { t -> if (t.uuid !in out) add(SyncRecord(t.uuid, t.entity, t.deletedAt, t.deletedAt)) }
 
         val smsLog = b.smsLog().associate { it.hash to SmsLogEntry(it.sender, it.receivedAt, it.status, it.txnId?.let { id -> txnU[id] }) }
@@ -420,6 +421,7 @@ class SyncService(
                     currency = r.str("currency") ?: s.currency, weekStartsSaturday = r.bool("weekStartsSaturday") ?: s.weekStartsSaturday,
                     dupWindowHours = r.long("dupWindowHours")?.toInt() ?: s.dupWindowHours, budgetAlerts = r.bool("budgetAlerts") ?: s.budgetAlerts,
                     spikeAlerts = r.bool("spikeAlerts") ?: s.spikeAlerts, carryOver = r.bool("carryOver") ?: s.carryOver,
+                    financialMonthStartDay = r.long("financialMonthStartDay")?.toInt()?.let { com.midroid.masarifi.data.FinancialMonth.normalize(it) } ?: s.financialMonthStartDay,
                 )
             }
             else -> return false // unknown kind from a newer app version: kept in the file, ignored locally

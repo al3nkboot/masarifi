@@ -10,7 +10,6 @@ import com.midroid.masarifi.app
 import com.midroid.masarifi.data.TxnType
 import com.midroid.masarifi.util.Money
 import java.time.LocalDate
-import java.time.YearMonth
 import java.time.ZoneId
 
 /**
@@ -35,10 +34,14 @@ class DailyCheckWorker(context: Context, params: WorkerParameters) : CoroutineWo
 
         val zone = ZoneId.systemDefault()
         val today = LocalDate.now()
-        val month = YearMonth.from(today)
-        val monthStart = month.atDay(1).atStartOfDay(zone).toInstant().toEpochMilli()
-        val monthEnd = month.plusMonths(1).atDay(1).atStartOfDay(zone).toInstant().toEpochMilli()
+        // Budgets follow the user's financial month (start day 1 = the calendar month).
+        val period = com.midroid.masarifi.data.FinancialMonth.periodOf(today, s.financialMonthStartDay)
+        val month = period.label
+        val monthStart = period.start.atStartOfDay(zone).toInstant().toEpochMilli()
+        val monthEnd = period.endExclusive.atStartOfDay(zone).toInstant().toEpochMilli()
         val expenses = repo.txnDao.between(monthStart, monthEnd).filter { it.type == TxnType.EXPENSE }
+        // Alert flags keep their pre-3.2.0 shape for the calendar month, so nobody is re-alerted after updating.
+        val flagMonth = if (s.financialMonthStartDay == 1) "$month" else "${month}_s${s.financialMonthStartDay}"
         val cats = repo.categoryDao.all().associateBy { it.id }
 
         // ---- budgets ----
@@ -49,10 +52,10 @@ class DailyCheckWorker(context: Context, params: WorkerParameters) : CoroutineWo
                 val name = if (b.categoryId == 0L) res.getString(com.midroid.masarifi.R.string.overall_budget) else cats[b.categoryId]?.name(ar) ?: continue
                 val status = BudgetStatus(b.categoryId, name, b.amount, spent)
                 val threshold = Insights.budgetThreshold(status) ?: continue
-                val key = "budget_${month}_${b.categoryId}_$threshold"
+                val key = "budget_${flagMonth}_${b.categoryId}_$threshold"
                 if (settings.flag(key)) continue
                 settings.setFlag(key)
-                if (threshold == 100) settings.setFlag("budget_${month}_${b.categoryId}_80")
+                if (threshold == 100) settings.setFlag("budget_${flagMonth}_${b.categoryId}_80")
                 val title = res.getString(if (threshold == 100) com.midroid.masarifi.R.string.budget_exceeded_title else com.midroid.masarifi.R.string.budget_80_title)
                 val text = res.getString(com.midroid.masarifi.R.string.budget_alert_text, name, fmt(spent), fmt(b.amount), (status.ratio * 100).toInt())
                 Notifier.show(ctx, Notifier.CH_BUDGET, (2000 + b.categoryId * 2 + if (threshold == 100) 1 else 0).toInt(), title, text)

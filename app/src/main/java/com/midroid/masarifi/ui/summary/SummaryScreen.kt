@@ -89,17 +89,21 @@ sealed interface PeriodChoice {
     data class Quarter(val year: Int, val q: Int) : PeriodChoice
     data class Custom(val from: LocalDate, val to: LocalDate) : PeriodChoice
 
-    fun period(today: LocalDate): SummaryPeriod = when (this) {
+    fun period(today: LocalDate, financialStartDay: Int = 1): SummaryPeriod = when (this) {
         ThisWeek -> {
             val start = today.minusDays(((today.dayOfWeek.value - java.time.DayOfWeek.SATURDAY.value + 7) % 7).toLong())
             SummaryPeriod(start, start.plusDays(7))
         }
-        ThisMonth -> SummaryPeriod.month(YearMonth.from(today))
-        LastMonth -> SummaryPeriod.month(YearMonth.from(today).minusMonths(1))
-        Last3Months -> SummaryPeriod(
-            YearMonth.from(today).minusMonths(2).atDay(1),
-            YearMonth.from(today).plusMonths(1).atDay(1),
-        )
+        ThisMonth -> SummaryPeriod.month(com.midroid.masarifi.data.FinancialMonth.label(today, financialStartDay), financialStartDay)
+        LastMonth -> SummaryPeriod.month(com.midroid.masarifi.data.FinancialMonth.label(today, financialStartDay).minusMonths(1), financialStartDay)
+        Last3Months -> {
+            val cur = com.midroid.masarifi.data.FinancialMonth.label(today, financialStartDay)
+            SummaryPeriod(
+                com.midroid.masarifi.data.FinancialMonth.period(cur.minusMonths(2), financialStartDay).start,
+                com.midroid.masarifi.data.FinancialMonth.period(cur, financialStartDay).endExclusive,
+                com.midroid.masarifi.data.FinancialMonth.normalize(financialStartDay),
+            )
+        }
         ThisYear -> SummaryPeriod(LocalDate.of(today.year, 1, 1), LocalDate.of(today.year + 1, 1, 1))
         is Quarter -> SummaryPeriod.quarter(year, q)
         is Custom -> SummaryPeriod.custom(from, to)
@@ -126,7 +130,7 @@ fun SummaryScreen(vm: AppViewModel, navigate: (Route) -> Unit, onBack: () -> Uni
     val noCat = stringResource(R.string.sum_no_cat)
     val money: (Long) -> String = { Fmt.money(it, s) }
     val texts = remember(cats, s) { summaryTexts(cats, money, s.arabic, noCat) }
-    val period = choice.period(today)
+    val period = choice.period(today, s.financialMonthStartDay)
     val sum = remember(all, cats, period, s) { SummaryCalc.compute(all, cats, period, Fmt.zone, today, texts) }
     val merchants = remember(all, period) { ReportExtras.topMerchants(all, period, Fmt.zone) }
     val labels = reportLabels()
