@@ -4,6 +4,11 @@
     <string name="support_paypal">دعم المطور عبر PayPal</string>
     <string name="support_paypal_sub">paypal.me/Midroid5G · لدعم استمرار تطوير التطبيق مجاناً وبدون إعلانات</string>
     <string name="developer_x">حساب المطور على X (@midroid5G)</string>
+    <string name="privacy_policy">سياسة الخصوصية</string>
+    <string name="privacy_policy_sub">بياناتك تبقى في تلفونك</string>
+    <string name="financial_month_start">بداية الشهر المالي</string>
+    <string name="financial_month_start_sub">يوم %1$s — تُحسب الشهور والإحصائيات والميزانيات من هذا اليوم</string>
+    <string name="financial_month_calendar">1 (الشهر الميلادي)</string>
     <string name="account">الحساب</string>
     <string name="accounts_summary">الحسابات</string>
     <string name="add">إضافة</string>

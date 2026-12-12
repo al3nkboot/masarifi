@@ -2,6 +2,7 @@ package com.midroid.masarifi.analysis
 
 import java.time.LocalDate
 import java.time.YearMonth
+import com.midroid.masarifi.data.FinancialMonth
 import kotlin.math.roundToLong
 
 /**
@@ -39,14 +40,8 @@ object BudgetPace {
      * - Past month: 0.
      * - Future month: full length of that month.
      */
-    fun daysLeft(selectedMonth: YearMonth, today: LocalDate = LocalDate.now()): Int {
-        val currentYm = YearMonth.from(today)
-        return when {
-            selectedMonth < currentYm -> 0
-            selectedMonth > currentYm -> selectedMonth.lengthOfMonth()
-            else -> selectedMonth.lengthOfMonth() - today.dayOfMonth + 1
-        }
-    }
+    fun daysLeft(selectedMonth: YearMonth, today: LocalDate = LocalDate.now(), startDay: Int = 1): Int =
+        FinancialMonth.daysLeft(FinancialMonth.period(selectedMonth, startDay), today)
 
     /** 2.8: Helper for days left given day of month and total days in month. */
     fun daysLeft(dayOfMonth: Int, daysInMonth: Int): Int =
@@ -58,12 +53,12 @@ object BudgetPace {
      * - Past month: 1.0 (end).
      * - Future month: null (marker hidden).
      */
-    fun paceRatio(selectedMonth: YearMonth, today: LocalDate = LocalDate.now()): Double? {
-        val currentYm = YearMonth.from(today)
+    fun paceRatio(selectedMonth: YearMonth, today: LocalDate = LocalDate.now(), startDay: Int = 1): Double? {
+        val period = FinancialMonth.period(selectedMonth, startDay)
         return when {
-            selectedMonth < currentYm -> 1.0
-            selectedMonth > currentYm -> null
-            else -> paceRatio(today.dayOfMonth, selectedMonth.lengthOfMonth())
+            today.isBefore(period.start) -> null
+            !today.isBefore(period.endExclusive) -> 1.0
+            else -> paceRatio(FinancialMonth.elapsedDays(period, today), period.days)
         }
     }
 

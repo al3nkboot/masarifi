@@ -123,6 +123,11 @@ fun MoreScreen(vm: AppViewModel, navigate: (Route) -> Unit, modifier: Modifier, 
         SettingRow(AppIcons.Palette, stringResource(R.string.theme), themeLabel(s.theme), onClick = { dialog = "theme" })
         SwitchRow(AppIcons.Calendar, stringResource(R.string.week_starts_saturday), null, s.weekStartsSaturday) { v -> vm.updateSettings { it.copy(weekStartsSaturday = v) } }
         SwitchRow(AppIcons.Money, stringResource(R.string.carry_over), stringResource(R.string.carry_over_sub), s.carryOver) { v -> vm.updateSettings { it.copy(carryOver = v) } }
+        SettingRow(
+            AppIcons.Calendar, stringResource(R.string.financial_month_start),
+            stringResource(R.string.financial_month_start_sub, s.financialMonthStartDay.toString()),
+            onClick = { dialog = "financialmonth" },
+        )
         val lockOn by vm.lockEnabled.collectAsStateWithLifecycle()
         SwitchRow(androidx.compose.material.icons.Icons.Filled.Lock, stringResource(R.string.lock_title), stringResource(R.string.lock_sub), lockOn) { v -> if (v) dialog = "lock" else vm.setLockPin(null) }
         if (dialog == "lock") SetPinDialog(onDismiss = { dialog = null }) { pin -> vm.setLockPin(pin); dialog = null }
@@ -152,7 +157,7 @@ fun MoreScreen(vm: AppViewModel, navigate: (Route) -> Unit, modifier: Modifier, 
 
         SectionTitle(stringResource(R.string.about))
         SettingRow(Icons.Filled.Info, stringResource(R.string.app_name), "${stringResource(R.string.version)} ${BuildConfigInfo.versionName(ctx)} • com.midroid.masarifi")
-        SettingRow(
+        if (!BuildConfig.PLAY_STORE) SettingRow(
             Icons.Filled.Refresh,
             stringResource(R.string.check_updates),
             stringResource(R.string.check_updates_sub),
@@ -170,17 +175,24 @@ fun MoreScreen(vm: AppViewModel, navigate: (Route) -> Unit, modifier: Modifier, 
                 }
             },
         )
-        SettingRow(
+        if (!BuildConfig.PLAY_STORE) SettingRow(
             AppIcons.Link,
             stringResource(R.string.app_page),
             stringResource(R.string.app_page_sub),
             onClick = { openUrl(UpdateChecker.RELEASES_PAGE) },
         )
-        SettingRow(
+        // Play build: no external payment link (Play payments policy); other editions keep it.
+        if (!BuildConfig.PLAY_STORE) SettingRow(
             AppIcons.Money,
             stringResource(R.string.support_paypal),
             stringResource(R.string.support_paypal_sub),
             onClick = { openUrl("https://paypal.me/Midroid5G") },
+        )
+        SettingRow(
+            AppIcons.Shield,
+            stringResource(R.string.privacy_policy),
+            stringResource(R.string.privacy_policy_sub),
+            onClick = { openUrl("https://al3nkboot.github.io/masarifi/privacy-policy.html") },
         )
         SettingRow(
             Icons.Filled.Info,
@@ -189,7 +201,7 @@ fun MoreScreen(vm: AppViewModel, navigate: (Route) -> Unit, modifier: Modifier, 
             onClick = { openUrl("https://x.com/midroid5G") },
         )
         HorizontalDivider(color = AppTheme.colors.divider)
-        androidx.compose.foundation.layout.Spacer(Modifier.padding(Spacing.xl))
+        androidx.compose.foundation.layout.Spacer(Modifier.padding(bottom = Spacing.fabClearance))
     }
 
     MmImportDialogs(vm)
@@ -213,6 +225,16 @@ fun MoreScreen(vm: AppViewModel, navigate: (Route) -> Unit, modifier: Modifier, 
             stringResource(R.string.theme), listOf("dark" to themeLabel("dark"), "gold" to themeLabel("gold"), "light" to themeLabel("light"), "system" to themeLabel("system")), s.theme,
             onDismiss = { dialog = null },
         ) { t -> vm.updateSettings { it.copy(theme = t) } }
+        "financialmonth" -> ChoiceDialog(
+            stringResource(R.string.financial_month_start),
+            listOf("1" to stringResource(R.string.financial_month_calendar)) + (2..31).map { it.toString() to it.toString() },
+            s.financialMonthStartDay.toString(),
+            onDismiss = { dialog = null },
+        ) { v ->
+            vm.updateSettings { it.copy(financialMonthStartDay = v.toInt()) }
+            vm.month.value = com.midroid.masarifi.data.FinancialMonth.label(LocalDate.now(), v.toInt())
+            com.midroid.masarifi.work.WorkScheduler.checkSoon(ctx)
+        }
         "payday" -> ChoiceDialog(
             stringResource(R.string.payday_day),
             listOf("0" to stringResource(R.string.payday_unset)) + (1..31).map { it.toString() to it.toString() },

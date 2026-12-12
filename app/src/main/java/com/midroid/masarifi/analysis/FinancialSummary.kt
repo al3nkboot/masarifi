@@ -1,6 +1,7 @@
 package com.midroid.masarifi.analysis
 
 import com.midroid.masarifi.data.Category
+import com.midroid.masarifi.data.FinancialMonth
 import com.midroid.masarifi.data.Txn
 import com.midroid.masarifi.data.TxnType
 import java.time.Instant
@@ -11,13 +12,20 @@ import java.time.temporal.ChronoUnit
 import kotlin.math.ceil
 import kotlin.math.roundToLong
 
-/** Report period [start, endExclusive). */
-data class SummaryPeriod(val start: LocalDate, val endExclusive: LocalDate) {
+/**
+ * Report period [start, endExclusive). [financialStartDay] is the user's financial-month start
+ * day (1 = calendar months): month rows are grouped and labelled by financial month.
+ */
+data class SummaryPeriod(val start: LocalDate, val endExclusive: LocalDate, val financialStartDay: Int = 1) {
     val months: List<YearMonth>
-        get() = generateSequence(YearMonth.from(start)) { it.plusMonths(1) }.takeWhile { !it.atDay(1).isAfter(endExclusive.minusDays(1)) }.toList()
+        get() = generateSequence(FinancialMonth.label(start, financialStartDay)) { it.plusMonths(1) }
+            .takeWhile { FinancialMonth.period(it, financialStartDay).start.isBefore(endExclusive) }.toList()
 
     companion object {
-        fun month(ym: YearMonth) = SummaryPeriod(ym.atDay(1), ym.plusMonths(1).atDay(1))
+        fun month(ym: YearMonth, startDay: Int = 1): SummaryPeriod {
+            val p = FinancialMonth.period(ym, startDay)
+            return SummaryPeriod(p.start, p.endExclusive, FinancialMonth.normalize(startDay))
+        }
         fun quarter(year: Int, q: Int): SummaryPeriod {
             require(q in 1..4)
             val s = LocalDate.of(year, (q - 1) * 3 + 1, 1)
@@ -104,8 +112,8 @@ object SummaryCalc {
 
         var prev: Long? = null
         val months = period.months.map { ym ->
-            val e = expenses.filter { YearMonth.from(dateOf(it)) == ym }.sumOf { it.amount }
-            val i = incomes.filter { YearMonth.from(dateOf(it)) == ym }.sumOf { it.amount }
+            val e = expenses.filter { FinancialMonth.label(dateOf(it), period.financialStartDay) == ym }.sumOf { it.amount }
+            val i = incomes.filter { FinancialMonth.label(dateOf(it), period.financialStartDay) == ym }.sumOf { it.amount }
             val change = prev?.takeIf { it > 0 }?.let { (e - it) * 100.0 / it }
             prev = e
             MonthRow(ym, i, e, pct(e, totalExp), change)
@@ -158,7 +166,7 @@ object SummaryCalc {
 
     private fun insights(s: FinancialSummary, expenses: List<Txn>, cats: Map<Long, Category>, monthsSpan: Double, t: Texts, zone: ZoneId): List<SummaryInsight> {
         val out = ArrayList<SummaryInsight>()
-        fun ymOf(x: Txn) = YearMonth.from(Instant.ofEpochMilli(x.dateTime).atZone(zone))
+        fun ymOf(x: Txn) = FinancialMonth.label(Instant.ofEpochMilli(x.dateTime).atZone(zone).toLocalDate(), s.period.financialStartDay)
 
         // biggest growth month + drivers
         val growth = s.months.withIndex().filter { (it.value.changePercent ?: 0.0) > 0 }.maxByOrNull { it.value.changePercent!! }

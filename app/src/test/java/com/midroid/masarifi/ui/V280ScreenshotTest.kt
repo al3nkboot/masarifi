@@ -10,6 +10,7 @@ import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.swipeDown
 import androidx.compose.ui.test.swipeUp
 import androidx.test.core.app.ActivityScenario
 import androidx.test.core.app.ApplicationProvider
@@ -132,6 +133,9 @@ class V280ScreenshotTest {
         }
         shot("02_trans_collapsed", lang, theme)
 
+        // Scrolling down hid the floating nav; scroll back up to reveal it.
+        rule.onNodeWithTag("trans_daily_list").performTouchInput { swipeDown() }
+        rule.waitUntil(20_000) { rule.onAllNodesWithText(s(R.string.tab_stats)).fetchSemanticsNodes().isNotEmpty() }
         clickTab(s(R.string.tab_stats))
         rule.onNode(hasText(s(R.string.budget)) and hasClickAction()).performClick()
         rule.waitUntil(20_000) {

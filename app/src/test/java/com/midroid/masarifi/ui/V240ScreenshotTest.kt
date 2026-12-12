@@ -95,6 +95,9 @@ class V240ScreenshotTest {
         rule.waitUntil(20_000) { rule.onAllNodesWithText("water").fetchSemanticsNodes().isNotEmpty() }
         rule.onAllNodes(androidx.compose.ui.test.hasScrollAction())[0].performTouchInput { swipeUp(startY = centerY + 150f, endY = centerY - 150f) }
         shot("06_bills_midscroll")
+        // Scrolling down hid the floating nav; scroll back up to reveal it.
+        rule.onAllNodes(androidx.compose.ui.test.hasScrollAction())[0].performTouchInput { swipeDown() }
+        rule.waitUntil(20_000) { rule.onAllNodesWithText(s(R.string.tab_more)).fetchSemanticsNodes().isNotEmpty() }
         rule.onNodeWithText(s(R.string.tab_more)).performClick(); shot("07_more")
         rule.onAllNodes(androidx.compose.ui.test.hasScrollAction())[0].performTouchInput { swipeUp() }
         shot("08_settings_lower")

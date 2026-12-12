@@ -14,9 +14,9 @@
 
 ### [⬇️ تحميل التطبيق (APK)](https://github.com/al3nkboot/masarifi/releases)
 
-الإصدار الحالي **3.0.0** — بنسختين:
+الإصدار الحالي **3.2.0** — بنسختين للتحميل المباشر ونسخة مهيأة للمتجر:
 
-| | النسخة الكاملة `masarifi-v3.0.0.apk` | بدون الرسائل `masarifi-v3.0.0-nosms.apk` |
+| | النسخة الكاملة `masarifi-v3.2.0.apk` | بدون الرسائل `masarifi-v3.2.0-nosms.apk` |
 |---|---|---|
 | قراءة رسائل البنك وتسجيل المصاريف تلقائياً | ✅ | ❌ (إدخال يدوي) |
 | صلاحية الرسائل SMS | تطلبها | لا تطلبها أبداً |
@@ -26,6 +26,31 @@
 
 <img src="docs/images/v300/01_home_ar_gold.png" width="24%" alt="الرئيسية"> <img src="docs/images/v300/02_more_ar_gold.png" width="24%" alt="المزيد"> <img src="docs/images/v300/03_subscriptions_ar_gold.png" width="24%" alt="الاشتراكات">
 <img src="docs/images/v300/04_trips_ar_gold.png" width="19%" alt="ميزانيات السفر"> <img src="docs/images/v300/05_installments_ar_gold.png" width="19%" alt="الأقساط"> <img src="docs/images/v300/06_jamaiya_ar_gold.png" width="19%" alt="الجمعية"> <img src="docs/images/v300/07_card_cycles_ar_gold.png" width="19%" alt="دورة البطاقة">
+
+### الجديد في 3.2.0
+
+<div dir="rtl">
+
+- **شريط تنقل عائم:** يختفي عند التمرير للأسفل ويعود عند الصعود، وزر الإضافة يتحرك معه.
+- **بداية الشهر المالي:** حدّد يوم بداية شهرك من الإعدادات، فتُحسب الحركات والإحصائيات والميزانيات من ذلك اليوم.
+- **نسخة المتجر:** نسخة مهيأة لمتجر التطبيقات بلا صلاحيات رسائل، ورابط سياسة الخصوصية ظاهر داخل التطبيق.
+- **بياناتك:** لا تغيير في قاعدة البيانات، والنسخة الاحتياطية القديمة تُستعاد كما هي.
+
+</div>
+
+**What's new:** a floating bottom navigation bar that hides on scroll down and returns on scroll up · a financial-month start day (for example the 25th or 28th) applied to transactions, stats, budgets, budget alerts and the financial summary · a Google Play edition with no SMS permission, no external update check and no external payment link, plus an in-app privacy-policy link in every edition · no database change, old backups still restore.
+
+### الجديد في 3.1.0
+
+<div dir="rtl">
+
+- **أسرع وأخف:** فتح أسرع وحجم أصغر وقوائم أسرع في الرسم.
+- **أرتب:** بطاقة واحدة أعلى الشاشة الرئيسية وأقسام أوضح في شاشة المزيد.
+- **بياناتك:** لا تغيير في قاعدة البيانات، والنسخة الاحتياطية القديمة تُستعاد كما هي.
+
+</div>
+
+**What's new:** faster startup, a smaller app and smoother lists · one summary card on Home and clearer sections in More · no database change, old backups still restore.
 
 ### الجديد في 3.0.0
 

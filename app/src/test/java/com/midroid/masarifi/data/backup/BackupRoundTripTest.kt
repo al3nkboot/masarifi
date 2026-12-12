@@ -70,6 +70,17 @@ class BackupRoundTripTest {
         assertEquals(4, back.schemaVersion)
     }
 
+    @Test fun financialMonthStartDayRoundTripsAndOldBackupsDefaultToCalendar() {
+        val shifted = sample.copy(settings = sample.settings!!.copy(financialMonthStartDay = 25))
+        val json = BackupCodec.encode(shifted)
+        assertEquals(25, BackupCodec.decode(json).settings!!.financialMonthStartDay)
+        // A backup written before 3.2.0 has no such field: it restores as the calendar month.
+        val old = org.json.JSONObject(json).apply { getJSONObject("settings").remove("financialMonthStartDay") }
+        assertEquals(1, BackupCodec.decode(old.toString()).settings!!.financialMonthStartDay)
+        // The calendar-month default is not written at all, keeping old files byte-compatible in shape.
+        assertEquals(false, org.json.JSONObject(BackupCodec.encode(sample)).getJSONObject("settings").has("financialMonthStartDay"))
+    }
+
     @Test fun rejectsNewerSchemaAndGarbage() {
         val newer = BackupCodec.encode(sample).replace("\"schemaVersion\":4", "\"schemaVersion\":99")
         assertEquals("newer", assertThrows(BackupFormatException::class.java) { BackupCodec.decode(newer) }.code)

@@ -96,6 +96,7 @@ object BackupCodec {
                 put("weekStartsSaturday", s.weekStartsSaturday)
                 put("dupWindowHours", s.dupWindowHours)
                 if (s.carryOver) put("carryOver", true)
+                if (s.financialMonthStartDay != 1) put("financialMonthStartDay", s.financialMonthStartDay)
             })
         }
         o.put("accounts", JSONArray().apply {
@@ -222,6 +223,7 @@ object BackupCodec {
                 weekStartsSaturday = s.optBoolean("weekStartsSaturday", def.weekStartsSaturday),
                 dupWindowHours = s.optInt("dupWindowHours", def.dupWindowHours),
                 carryOver = s.optBoolean("carryOver", def.carryOver),
+                financialMonthStartDay = com.midroid.masarifi.data.FinancialMonth.normalize(s.optInt("financialMonthStartDay", def.financialMonthStartDay)),
             )
         }
         return BackupData(

@@ -1,12 +1,16 @@
 # سياسة الخصوصية — مصاريفي
 
-**آخر تحديث:** 9 نوفمبر 2026 · **التطبيق:** `com.midroid.masarifi` · **الإصدار:** 2.6.0
+**آخر تحديث:** 12 ديسمبر 2026 · **التطبيق:** `com.midroid.masarifi` · **الإصدار:** 3.2.0
 
 ## باختصار
 - كل بياناتك (المعاملات، الحسابات، الفئات، الميزانيات، الفواتير، الإعدادات) **محفوظة على جهازك فقط**.
 - **ما عندنا أي خادم، ولا إعلانات ولا تتبّع.** صلاحية الإنترنت (`INTERNET`) تُستخدم فقط لما تضغط «التحقق من التحديثات» لاستعلام واجهة GitHub العامة عن آخر إصدار — ما تُرسل أي بيانات شخصية. فتح صفحة التطبيق أو PayPal أو X يتم عبر متصفح النظام.
 - **لا إعلانات، لا أدوات تحليل، لا متتبّعات**، ولا حسابات تسجيل دخول.
 - النسخ الاحتياطي التلقائي لنظام أندرويد (Google Cloud / adb) و«النقل من جهاز لجهاز» **معطّلان** لهذا التطبيق، فبياناتك ما تنرفع للسحابة إلا عبر النسخ الاحتياطي اللي تختاره أنت داخل التطبيق.
+
+## نسخة متجر التطبيقات
+- نسخة المتجر لا تطلب صلاحية قراءة الرسائل ولا استقبالها، ولا فيها تحقق خارجي من التحديثات ولا رابط دفع خارجي. الإدخال فيها يدوي، وبقية المزايا والبيانات نفسها.
+- اختيار بداية الشهر المالي إعداد محلي يدخل في النسخة الاحتياطية والمزامنة اللي تختارها أنت فقط.
 
 ## الرسائل النصية (SMS)
 - يقرأ التطبيق رسائل البنوك **على الجهاز فقط** لتسجيل المعاملات تلقائيًا: عند وصول رسالة جديدة، وعند فحص صندوق الوارد (آخر 90 يومًا) إذا طلبت ذلك.
@@ -41,19 +45,23 @@
 
 ## التغييرات والتواصل
 بننشر أي تحديث لهذه السياسة في نفس الصفحة مع تاريخ التحديث.
-للتواصل: [GitHub Issues](https://github.com/al3nkboot/masarifi/issues)
+للتواصل: [GitHub Issues](https://github.com/al3nkboot/masarifi/issues) · [hazard7791@gmail.com](mailto:hazard7791@gmail.com)
 
 ---
 
 # Privacy Policy — Masarifi («مصاريفي»)
 
-**Last updated:** 9 November 2026 · **App:** `com.midroid.masarifi` · **Version:** 2.6.0
+**Last updated:** 12 December 2026 · **App:** `com.midroid.masarifi` · **Version:** 3.2.0
 
 ## Summary
 - All your data (transactions, accounts, categories, budgets, bills, settings) is **stored only on your device**.
 - **We have no server, ads, or trackers.** The Internet permission (`INTERNET`) is used only when you tap «Check for updates» to query the public GitHub Releases API — no personal data is sent. Opening the app page, PayPal, or X uses the system browser.
 - **No ads, no analytics, no trackers**, and no sign-in accounts.
 - Android's system backup (Google cloud / adb) and device-to-device transfer are **disabled** for this app, so your data only reaches the cloud through a backup you set up yourself in the app.
+
+## Google Play edition
+- The Play edition requests no SMS read or receive permission, and contains no external update check and no external payment link. Entry there is manual; the other features and data are the same.
+- The financial-month start day is a local setting that only travels inside a backup or sync file you choose yourself.
 
 ## SMS
 - The app reads bank SMS **on the device only** to record transactions automatically: when a new SMS arrives, and when you ask it to scan the inbox (last 90 days).
@@ -75,7 +83,8 @@
 ## Permissions
 - **Read and receive SMS** (READ_SMS, RECEIVE_SMS): automatic recording from bank SMS.
 - **Notifications** (POST_NOTIFICATIONS): alerts and bill reminders.
-- **Internet** (`INTERNET`): only for the manual «Check for updates» call to the public GitHub Releases API when you ask for it.
+- **Internet** (`INTERNET`): for the manual «Check for updates» call to the public GitHub Releases API when you ask for it (not in the Play edition), and so Google Play services can fetch the receipt-OCR model once on first use.
+- **Receipt OCR:** you pick the photo yourself from the camera or gallery; it is read **only on your device** and never uploaded. The recognition model itself is downloaded once by Google Play services; without Play services the app explains that and the rest keeps working.
 - Permissions added by the WorkManager library for background jobs (auto backup, sync, daily check): WAKE_LOCK, ACCESS_NETWORK_STATE, RECEIVE_BOOT_COMPLETED, FOREGROUND_SERVICE.
 - No access to contacts, location, or photos.
 
@@ -87,4 +96,4 @@ The app is a general finance utility, not directed at children, and collects no 
 
 ## Changes and contact
 Updates to this policy will be posted on this page with a new date.
-Contact: [GitHub Issues](https://github.com/al3nkboot/masarifi/issues)
+Contact: [GitHub Issues](https://github.com/al3nkboot/masarifi/issues) · [hazard7791@gmail.com](mailto:hazard7791@gmail.com)

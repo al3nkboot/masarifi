@@ -246,7 +246,7 @@ fun AccountsScreen(vm: AppViewModel, navigate: (Route) -> Unit, modifier: Modifi
                     }
                 }
             }
-            item { Spacer(Modifier.height(24.dp)) }
+            item { Spacer(Modifier.height(com.midroid.masarifi.ui.theme.Spacing.fabClearance)) }
         }
     }
     dlg?.let { d ->

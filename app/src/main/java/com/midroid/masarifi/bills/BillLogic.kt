@@ -54,13 +54,14 @@ object BillLogic {
      * Bills still to pay in month [ym] as seen on [today]: for the current month every unpaid occurrence up to the
      * month end including overdue ones from earlier months; for a future month its occurrences; past months: none.
      */
-    fun upcomingInMonth(bills: List<Bill>, today: LocalDate, ym: YearMonth): List<BillOccurrence> {
-        val cur = YearMonth.from(today)
-        return when {
-            ym.isBefore(cur) -> emptyList()
-            ym == cur -> unpaid(bills, LocalDate.of(1970, 1, 1), ym.atEndOfMonth())
-            else -> unpaid(bills, ym.atDay(1), ym.atEndOfMonth())
-        }
+    fun upcomingInMonth(bills: List<Bill>, today: LocalDate, ym: YearMonth): List<BillOccurrence> =
+        upcomingInPeriod(bills, today, ym.atDay(1), ym.atEndOfMonth())
+
+    /** Same as [upcomingInMonth] for an arbitrary period (a financial month, say). */
+    fun upcomingInPeriod(bills: List<Bill>, today: LocalDate, from: LocalDate, to: LocalDate): List<BillOccurrence> = when {
+        to.isBefore(today) -> emptyList()
+        !today.isBefore(from) -> unpaid(bills, LocalDate.of(1970, 1, 1), to)
+        else -> unpaid(bills, from, to)
     }
 
     /** Calendar items per day: unpaid occurrences + payments by the due date they covered. */

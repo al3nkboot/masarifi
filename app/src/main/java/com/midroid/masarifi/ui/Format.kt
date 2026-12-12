@@ -1,6 +1,7 @@
 package com.midroid.masarifi.ui
 
 import com.midroid.masarifi.data.AppSettings
+import com.midroid.masarifi.data.FinancialMonth
 import com.midroid.masarifi.util.Money
 import java.time.DayOfWeek
 import java.time.Instant
@@ -31,7 +32,19 @@ object Fmt {
     fun toDate(millis: Long): LocalDate = toDateTime(millis).toLocalDate()
     fun toMillis(dt: LocalDateTime): Long = dt.atZone(zone).toInstant().toEpochMilli()
     fun startOf(d: LocalDate): Long = d.atStartOfDay(zone).toInstant().toEpochMilli()
-    fun monthRange(ym: YearMonth): LongRange = startOf(ym.atDay(1)) until startOf(ym.plusMonths(1).atDay(1))
+    /** Millis range of the financial month labelled [ym] (start day 1 = the calendar month). */
+    fun monthRange(ym: YearMonth, startDay: Int = 1): LongRange {
+        val p = FinancialMonth.period(ym, startDay)
+        return startOf(p.start) until startOf(p.endExclusive)
+    }
+
+    /** «25 Nov – 24 Dec» for a shifted financial month; null when it is the plain calendar month. */
+    fun financialRangeLabel(ym: YearMonth, s: AppSettings): String? {
+        if (FinancialMonth.normalize(s.financialMonthStartDay) == 1) return null
+        val p = FinancialMonth.period(ym, s.financialMonthStartDay)
+        val f = DateTimeFormatter.ofPattern("d MMM", locale(s.arabic))
+        return p.start.format(f) + " – " + p.endInclusive.format(f)
+    }
 
     fun dateTimeLabel(millis: Long, ar: Boolean): String {
         val dt = toDateTime(millis)

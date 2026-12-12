@@ -62,6 +62,7 @@ import com.midroid.masarifi.analysis.CategoryComparison
 import com.midroid.masarifi.analysis.Insights
 import com.midroid.masarifi.data.AppSettings
 import com.midroid.masarifi.data.Category
+import com.midroid.masarifi.data.FinancialMonth
 import com.midroid.masarifi.data.Txn
 import com.midroid.masarifi.data.TxnType
 import com.midroid.masarifi.ui.AppViewModel
@@ -110,8 +111,11 @@ fun StatsScreen(vm: AppViewModel, navigate: (Route) -> Unit, modifier: Modifier)
         }
         MonthSwitcher(
             Fmt.monthTitle(ym, s.arabic), { vm.month.value = ym.minusMonths(1) }, { vm.month.value = ym.plusMonths(1) },
-            Modifier.align(Alignment.CenterHorizontally), onLabelClick = { vm.month.value = YearMonth.now() },
+            Modifier.align(Alignment.CenterHorizontally), onLabelClick = { vm.month.value = vm.currentFinancialMonth() },
         )
+        Fmt.financialRangeLabel(ym, s)?.let { rangeLabel ->
+            Text(rangeLabel, style = MaterialTheme.typography.labelSmall, color = AppTheme.colors.muted, modifier = Modifier.align(Alignment.CenterHorizontally))
+        }
         val tabs = listOf(R.string.stats, R.string.trend, R.string.budget, R.string.tips)
         androidx.compose.material3.PrimaryTabRow(selectedTabIndex = tab, containerColor = Color.Transparent, divider = { HorizontalDivider(color = AppTheme.colors.divider) }) {
             tabs.forEachIndexed { i, res ->
@@ -130,7 +134,7 @@ fun StatsScreen(vm: AppViewModel, navigate: (Route) -> Unit, modifier: Modifier)
     }
 }
 
-fun monthTxns(all: List<Txn>, ym: YearMonth): List<Txn> { val r = Fmt.monthRange(ym); return all.filter { it.dateTime in r } }
+fun monthTxns(all: List<Txn>, ym: YearMonth, startDay: Int = 1): List<Txn> { val r = Fmt.monthRange(ym, startDay); return all.filter { it.dateTime in r } }
 
 /**
  * One row of the trend tab: a category id (null = the «no category» bucket) and its two totals.
@@ -177,7 +181,7 @@ private fun PieTab(all: List<Txn>, cats: List<Category>, ym: YearMonth, s: AppSe
     var expenseMode by rememberSaveable { mutableStateOf(true) }
     val type = if (expenseMode) TxnType.EXPENSE else TxnType.INCOME
     val noCat = stringResource(R.string.no_category)
-    val txns = remember(all, ym) { monthTxns(all, ym) }
+    val txns = remember(all, ym, s.financialMonthStartDay) { monthTxns(all, ym, s.financialMonthStartDay) }
     val data = remember(txns, cats, type, s) { slices(txns, cats, type, s, noCat) }
     val total = data.sumOf { it.amount }
     LazyColumn(Modifier.fillMaxSize()) {
@@ -214,7 +218,7 @@ private fun PieTab(all: List<Txn>, cats: List<Category>, ym: YearMonth, s: AppSe
             val pct = if (total > 0) sl.amount * 100.0 / total else 0.0
             androidx.compose.material3.ListItem(
                 modifier = Modifier.fillMaxWidth().clickable {
-                    val r = Fmt.monthRange(ym)
+                    val r = Fmt.monthRange(ym, s.financialMonthStartDay)
                     navigate(Route.TxnList(sl.label, categoryId = sl.categoryId ?: -1L, from = r.first, to = r.last + 1, type = type))
                 },
                 colors = androidx.compose.material3.ListItemDefaults.colors(containerColor = Color.Transparent),
@@ -227,7 +231,7 @@ private fun PieTab(all: List<Txn>, cats: List<Category>, ym: YearMonth, s: AppSe
                 trailingContent = { Text(Fmt.money(sl.amount, s, false), style = com.midroid.masarifi.ui.theme.Amount, fontSize = 15.sp, color = MaterialTheme.colorScheme.onSurface) },
             )
         }
-        item { Spacer(Modifier.height(Spacing.xl)) }
+        item { Spacer(Modifier.height(Spacing.fabClearance)) }
     }
 }
 
@@ -235,11 +239,11 @@ private fun PieTab(all: List<Txn>, cats: List<Category>, ym: YearMonth, s: AppSe
 private fun TrendTab(all: List<Txn>, cats: List<Category>, ym: YearMonth, s: AppSettings) {
     val c = AppTheme.colors
     val months = (5 downTo 0).map { ym.minusMonths(it.toLong()) }
-    val series = remember(all, ym) {
-        months.map { m -> val l = monthTxns(all, m); Triple(m, l.filter { it.type == TxnType.INCOME }.sumOf { it.amount }, l.filter { it.type == TxnType.EXPENSE }.sumOf { it.amount }) }
+    val series = remember(all, ym, s.financialMonthStartDay) {
+        months.map { m -> val l = monthTxns(all, m, s.financialMonthStartDay); Triple(m, l.filter { it.type == TxnType.INCOME }.sumOf { it.amount }, l.filter { it.type == TxnType.EXPENSE }.sumOf { it.amount }) }
     }
-    val cur = remember(all, ym) { monthTxns(all, ym).filter { it.type == TxnType.EXPENSE } }
-    val prev = remember(all, ym) { monthTxns(all, ym.minusMonths(1)).filter { it.type == TxnType.EXPENSE } }
+    val cur = remember(all, ym, s.financialMonthStartDay) { monthTxns(all, ym, s.financialMonthStartDay).filter { it.type == TxnType.EXPENSE } }
+    val prev = remember(all, ym, s.financialMonthStartDay) { monthTxns(all, ym.minusMonths(1), s.financialMonthStartDay).filter { it.type == TxnType.EXPENSE } }
     val noCat = stringResource(R.string.no_category)
     val compare = remember(cur, prev, cats, s) { trendRows(cur, prev, cats, s, noCat) }
     LazyColumn(Modifier.fillMaxSize().padding(horizontal = Spacing.md)) {
@@ -287,7 +291,7 @@ private fun TrendTab(all: List<Txn>, cats: List<Category>, ym: YearMonth, s: App
             }
             HorizontalDivider(color = c.divider)
         }
-        item { Spacer(Modifier.height(Spacing.xl)) }
+        item { Spacer(Modifier.height(Spacing.fabClearance)) }
     }
 }
 
@@ -306,18 +310,21 @@ private fun BudgetTab(vm: AppViewModel, all: List<Txn>, cats: List<Category>, ym
     val c = AppTheme.colors
     val budgets by vm.budgets.collectAsStateWithLifecycle()
     val bmap = budgets.associate { it.categoryId to it.amount }
-    val exp = remember(all, ym) { monthTxns(all, ym).filter { it.type == TxnType.EXPENSE } }
+    val exp = remember(all, ym, s.financialMonthStartDay) { monthTxns(all, ym, s.financialMonthStartDay).filter { it.type == TxnType.EXPENSE } }
     var editing by remember { mutableStateOf<Pair<Long, String>?>(null) }
     val overallLabel = stringResource(R.string.overall_budget)
-    val isCurrent = ym == YearMonth.now()
+    val isCurrent = ym == vm.currentFinancialMonth()
     val bills by vm.bills.collectAsStateWithLifecycle()
-    val upcoming = remember(bills, ym) { com.midroid.masarifi.bills.BillLogic.upcomingInMonth(bills, vm.today(), ym) }
+    val upcoming = remember(bills, ym, s.financialMonthStartDay) {
+        val p = FinancialMonth.period(ym, s.financialMonthStartDay)
+        com.midroid.masarifi.bills.BillLogic.upcomingInPeriod(bills, vm.today(), p.start, p.endInclusive)
+    }
 
     // 2.8: Compute total budget, total spent, days left and pace ratio
     val totalSpent = exp.sumOf { it.amount }
     val totalBudget = remember(bmap) { BudgetPace.totalBudget(bmap) }
-    val daysLeft = remember(ym) { BudgetPace.daysLeft(ym) }
-    val paceRatio = remember(ym) { BudgetPace.paceRatio(ym) }
+    val daysLeft = remember(ym, s.financialMonthStartDay) { BudgetPace.daysLeft(ym, vm.today(), s.financialMonthStartDay) }
+    val paceRatio = remember(ym, s.financialMonthStartDay) { BudgetPace.paceRatio(ym, vm.today(), s.financialMonthStartDay) }
 
     LazyColumn(Modifier.fillMaxSize().padding(horizontal = Spacing.md).then(Modifier.testTag("budget_list"))) {
         item {
@@ -515,7 +522,7 @@ private fun BudgetTab(vm: AppViewModel, all: List<Txn>, cats: List<Category>, ym
             }
             HorizontalDivider(color = c.divider)
         }
-        item { Spacer(Modifier.height(Spacing.xl)) }
+        item { Spacer(Modifier.height(Spacing.fabClearance)) }
     }
     editing?.let { (id, name) ->
         AmountInputDialog(stringResource(R.string.set_budget_for, name), bmap[id] ?: 0L, s, onDismiss = { editing = null }, onSave = { vm.setBudget(id, it) })
@@ -604,7 +611,7 @@ private fun TipsTab(vm: AppViewModel, all: List<Txn>, cats: List<Category>, ym: 
     val budgets by vm.budgets.collectAsStateWithLifecycle()
     val noCat = stringResource(R.string.no_category)
     val tips = remember(all, cats, ym, s, budgets) { computeTips(all, cats, ym, s, budgets.firstOrNull { it.categoryId == 0L }?.amount ?: 0L, noCat) }
-    val spikes = remember(all, ym) { unusualTxns(all, ym) }
+    val spikes = remember(all, ym, s.financialMonthStartDay) { unusualTxns(all, ym, s.financialMonthStartDay) }
     val byCat = cats.associateBy { it.id }
     LazyColumn(Modifier.fillMaxSize().padding(horizontal = Spacing.md)) {
         if (tips.isEmpty() && spikes.isEmpty()) item { EmptyState(stringResource(R.string.no_tips)) }
@@ -629,19 +636,20 @@ private fun TipsTab(vm: AppViewModel, all: List<Txn>, cats: List<Category>, ym: 
                 }
             }
         }
-        item { Spacer(Modifier.height(Spacing.xl)) }
+        item { Spacer(Modifier.height(Spacing.fabClearance)) }
     }
 }
 
 fun computeTips(all: List<Txn>, cats: List<Category>, ym: YearMonth, s: AppSettings, overallBudget: Long, noCat: String): List<String> {
     val today = LocalDate.now()
-    val isCurrent = ym == YearMonth.from(today)
-    val day = if (isCurrent) today.dayOfMonth else ym.lengthOfMonth()
-    val cur = monthTxns(all, ym)
-    // Compare month-to-date with the same period of last month for a fair comparison
-    val prevYm = ym.minusMonths(1)
-    val prevEnd = Fmt.startOf(prevYm.atDay(minOf(day, prevYm.lengthOfMonth())).plusDays(1))
-    val prev = all.filter { it.dateTime >= Fmt.startOf(prevYm.atDay(1)) && it.dateTime < (if (isCurrent) prevEnd else Fmt.monthRange(prevYm).last + 1) }
+    val period = FinancialMonth.period(ym, s.financialMonthStartDay)
+    val isCurrent = today in period
+    val day = FinancialMonth.elapsedDays(period, today)
+    val cur = monthTxns(all, ym, s.financialMonthStartDay)
+    // Compare month-to-date with the same number of days of last financial month, for a fair comparison.
+    val prevPeriod = FinancialMonth.period(ym.minusMonths(1), s.financialMonthStartDay)
+    val prevEnd = Fmt.startOf(prevPeriod.start.plusDays(minOf(day, prevPeriod.days).toLong()))
+    val prev = all.filter { it.dateTime >= Fmt.startOf(prevPeriod.start) && it.dateTime < (if (isCurrent) prevEnd else Fmt.startOf(prevPeriod.endExclusive)) }
     val curExp = cur.filter { it.type == TxnType.EXPENSE }
     val prevExp = prev.filter { it.type == TxnType.EXPENSE }
     val byCat = cats.associateBy { it.id }
@@ -651,15 +659,15 @@ fun computeTips(all: List<Txn>, cats: List<Category>, ym: YearMonth, s: AppSetti
     }
     return Insights.tips(
         comps, cur.filter { it.type == TxnType.INCOME }.sumOf { it.amount }, curExp.sumOf { it.amount }, prevExp.sumOf { it.amount },
-        overallBudget, day, ym.lengthOfMonth(), isCurrent, s.arabic,
+        overallBudget, day, period.days, isCurrent, s.arabic,
     ) { Fmt.money(it, s) }
 }
 
 /** Expenses this month that are ≥3× the category's median over the previous 6 months. */
-fun unusualTxns(all: List<Txn>, ym: YearMonth): List<Txn> {
-    val cur = monthTxns(all, ym).filter { it.type == TxnType.EXPENSE }
-    val histFrom = Fmt.startOf(ym.minusMonths(6).atDay(1))
-    val histTo = Fmt.startOf(ym.atDay(1))
+fun unusualTxns(all: List<Txn>, ym: YearMonth, startDay: Int = 1): List<Txn> {
+    val cur = monthTxns(all, ym, startDay).filter { it.type == TxnType.EXPENSE }
+    val histFrom = Fmt.startOf(FinancialMonth.period(ym.minusMonths(6), startDay).start)
+    val histTo = Fmt.startOf(FinancialMonth.period(ym, startDay).start)
     val hist = all.filter { it.type == TxnType.EXPENSE && it.dateTime >= histFrom && it.dateTime < histTo }.groupBy { it.categoryId }
     return cur.filter { t -> Insights.isUnusualTransaction(hist[t.categoryId].orEmpty().map { it.amount }, t.amount) }.sortedByDescending { it.amount }.take(5)
 }
@@ -670,9 +678,9 @@ private fun ForecastCard(vm: AppViewModel, all: List<Txn>, unpaidBills: Long, ym
     val c = AppTheme.colors
     val accounts by vm.accounts.collectAsStateWithLifecycle()
     val rules by vm.recurring.collectAsStateWithLifecycle()
-    val f = remember(accounts, all, rules, unpaidBills, ym) {
+    val f = remember(accounts, all, rules, unpaidBills, ym, s.financialMonthStartDay) {
         val current = com.midroid.masarifi.data.NetWorthCalc.compute(vm.balances(accounts, all).map { it.account to it.balance }).net
-        val end = ym.atEndOfMonth().atTime(java.time.LocalTime.MAX).atZone(java.time.ZoneId.systemDefault()).toInstant().toEpochMilli()
+        val end = FinancialMonth.period(ym, s.financialMonthStartDay).endInclusive.atTime(java.time.LocalTime.MAX).atZone(java.time.ZoneId.systemDefault()).toInstant().toEpochMilli()
         com.midroid.masarifi.analysis.BalanceForecast.compute(current, rules, unpaidBills, System.currentTimeMillis(), end, vm::advance)
     }
     InfoCard("📈 " + stringResource(R.string.forecast_title)) {
