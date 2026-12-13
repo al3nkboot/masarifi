@@ -42,7 +42,9 @@ data class AppSettings(
         else com.midroid.masarifi.sms.WalletTopupCodec.decode(walletTopups)
     val arabic get() = language == "ar"
     val currencyInfo: CurrencyInfo get() = Currencies.of(currency)
-    val extraSenderList get() = extraSenders.split(',', '\n', ';').map { it.trim() }.filter { it.isNotEmpty() }
+    // Arabic comma/semicolon too: an Arabic keyboard produces «،», and without splitting on it
+    // two ids merge into one that never matches a sender, so saving looks broken (issue #1).
+    val extraSenderList get() = extraSenders.split(',', '\n', ';', '،', '؛').map { it.trim() }.filter { it.isNotEmpty() }
 }
 
 class SettingsStore(context: Context, prefsName: String = "masarifi_settings") {
