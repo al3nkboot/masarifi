@@ -32,6 +32,15 @@ class SmsSettingsPersistenceTest {
     }
 
     @Test
+    fun extraSendersSplitOnArabicComma() {
+        // Issue #1: two ids typed with the Arabic comma «،» must become two ids, not one merged
+        // string that never matches a sender (which made saving look broken).
+        val store = SettingsStore(ctx)
+        store.update { it.copy(extraSenders = "MyBank، 90012؛Thawani") }
+        assertEquals(listOf("MyBank", "90012", "Thawani"), SettingsStore(ctx).current.extraSenderList)
+    }
+
+    @Test
     fun cardMappingSurvivesARestart() = runBlocking {
         val file = java.io.File(ctx.cacheDir, "persist-${System.nanoTime()}.db")
         val store = SettingsStore(ctx)
