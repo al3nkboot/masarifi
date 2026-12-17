@@ -444,9 +444,7 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
         viewModelScope.launch(Dispatchers.IO) {
             mmUi.value = try {
                 val bytes = getApplication<Application>().contentResolver.openInputStream(uri)?.use { input ->
-                    val b = input.readBytes()
-                    if (b.size > 50 * 1024 * 1024) throw java.io.IOException("too large")
-                    b
+                    BackupService.readLimited(input, 50 * 1024 * 1024) ?: throw java.io.IOException("too large")
                 } ?: throw java.io.IOException("no input")
                 val parsed = MoneyManagerParser.parseFile(bytes)
                 MmUi.Preview(MoneyManagerImporter(repo).plan(parsed))
@@ -678,7 +676,7 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
         restoreUi.value = RestoreUi.Reading
         viewModelScope.launch(Dispatchers.IO) {
             val cr = getApplication<Application>().contentResolver
-            val bytes = runCatching { cr.openInputStream(uri)?.use { it.readBytes() } }.getOrNull()
+            val bytes = runCatching { cr.openInputStream(uri)?.use { BackupService.readLimited(it, BackupService.MAX_BACKUP_BYTES) } }.getOrNull()
             if (bytes == null) { restoreUi.value = RestoreUi.Error("generic"); return@launch }
             when (com.midroid.masarifi.data.backup.RestoreFileDetector.detect(bytes, BackupService.displayName(cr, uri))) {
                 com.midroid.masarifi.data.backup.RestoreFileKind.APP_BACKUP -> restoreUi.value = try {

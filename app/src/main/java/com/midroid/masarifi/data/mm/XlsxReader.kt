@@ -21,10 +21,28 @@ data class SheetCell(val raw: String, val isNumber: Boolean = false, val isDate:
  */
 object XlsxReader {
     private const val MAX_ENTRY = 64L * 1024 * 1024
+    private const val MAX_INPUT = 64L * 1024 * 1024
 
     class XlsxException(msg: String) : Exception(msg)
 
-    fun readFirstSheet(input: InputStream): List<List<SheetCell>> = readFirstSheet(input.readBytes())
+    fun readFirstSheet(input: InputStream): List<List<SheetCell>> =
+        readFirstSheet(readLimited(input, MAX_INPUT) ?: throw XlsxException("File too large"))
+
+    /** Reads at most [maxBytes] from [input]; stops as soon as the cap is crossed. */
+    internal fun readLimited(input: InputStream, maxBytes: Long): ByteArray? {
+        if (maxBytes <= 0) return null
+        val out = java.io.ByteArrayOutputStream()
+        val buffer = ByteArray(DEFAULT_BUFFER_SIZE)
+        var total = 0L
+        while (true) {
+            val read = input.read(buffer)
+            if (read < 0) break
+            if (read > maxBytes - total) return null
+            total += read
+            out.write(buffer, 0, read)
+        }
+        return out.toByteArray()
+    }
 
     fun readFirstSheet(bytes: ByteArray): List<List<SheetCell>> {
         val wanted = { name: String -> name.startsWith("xl/") || name == "[Content_Types].xml" }

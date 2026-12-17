@@ -10,6 +10,8 @@ import com.midroid.masarifi.data.SettingsStore
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import java.io.ByteArrayOutputStream
+import java.io.InputStream
 import java.time.LocalDateTime
 import java.time.format.DateTimeFormatter
 import java.util.Locale
@@ -164,6 +166,7 @@ class BackupService(
 
     companion object {
         const val KEEP = 10
+        const val MAX_BACKUP_BYTES = 100 * 1024 * 1024
         const val MIME = "application/json"
         private val NAME_FMT = DateTimeFormatter.ofPattern("yyyyMMdd-HHmmss", Locale.US)
         val NAME_RE = Regex("^masarifi-backup-\\d{8}-\\d{4,6}.*\\.json$")
@@ -180,10 +183,26 @@ class BackupService(
             out.use { it.write(json.toByteArray(Charsets.UTF_8)); it.flush() }
         }
 
-        fun readFrom(cr: ContentResolver, uri: Uri, maxBytes: Int = 100 * 1024 * 1024): String {
-            val bytes = (cr.openInputStream(uri) ?: throw java.io.IOException("Cannot open input")).use { it.readBytes() }
-            if (bytes.size > maxBytes) throw java.io.IOException("File too large")
+        fun readFrom(cr: ContentResolver, uri: Uri, maxBytes: Int = MAX_BACKUP_BYTES): String {
+            val bytes = (cr.openInputStream(uri) ?: throw java.io.IOException("Cannot open input"))
+                .use { readLimited(it, maxBytes) } ?: throw java.io.IOException("File too large")
             return String(bytes, Charsets.UTF_8)
+        }
+
+        /** Reads at most [maxBytes] from [input]; returns null as soon as the cap is crossed, so a huge file is never loaded whole. */
+        fun readLimited(input: InputStream, maxBytes: Int): ByteArray? {
+            if (maxBytes <= 0) return null
+            val out = ByteArrayOutputStream(minOf(maxBytes, 64 * 1024))
+            val buffer = ByteArray(DEFAULT_BUFFER_SIZE)
+            var total = 0
+            while (true) {
+                val read = input.read(buffer)
+                if (read < 0) break
+                if (read > maxBytes - total) return null
+                total += read
+                out.write(buffer, 0, read)
+            }
+            return out.toByteArray()
         }
 
         /** Creates a new backup file in the SAF tree folder and prunes old ones. Returns the file name. */
