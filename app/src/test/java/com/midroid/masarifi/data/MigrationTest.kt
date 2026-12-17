@@ -11,6 +11,7 @@ import com.midroid.masarifi.data.AppDatabase.Companion.configure
 import org.json.JSONObject
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -26,7 +27,7 @@ import java.io.File
 @Config(sdk = [35])
 class MigrationTest {
     /** Current schema version: every chain must end on it (was hard-coded 8 and went stale with 2.6.1's v9). */
-    private val LATEST = 15
+    private val LATEST = 16
     private val schemaDir = File("schemas/com.midroid.masarifi.data.AppDatabase")
 
     private fun createV1(file: File) = createFrom(file, 1)
@@ -557,6 +558,38 @@ class MigrationTest {
             assertEquals(0, JamaiyaLogic.nextUnpaid(circle.paidMonths, circle.memberCount))
             db.jamaiyaDao().update(circle.copy(paidMonths = JamaiyaLogic.markPaid(circle.paidMonths, 0)))
             assertEquals(1, JamaiyaLogic.nextUnpaid(db.jamaiyaDao().get(jamaiyaId)!!.paidMonths, circle.memberCount))
+        } finally {
+            db.close()
+        }
+    }
+
+    /** 3.2.2 (v15) → 3.3.0 (v16): additive tags + txn_tags; existing rows stay and a deleted tag only cascades its links. */
+    @Test fun migrate15To16AddsTagsAndKeepsEveryRow() = runBlocking {
+        val ctx = ApplicationProvider.getApplicationContext<Context>()
+        val name = "migration-test-v15.db"
+        val file = ctx.getDatabasePath(name).apply { parentFile?.mkdirs(); delete() }
+        createFrom(file, 15)
+        val db = Room.databaseBuilder(ctx, AppDatabase::class.java, name).addMigrations(*Migrations.ALL).allowMainThreadQueries().build()
+        try {
+            assertEquals(LATEST, db.openHelper.readableDatabase.version)
+            assertEquals(3, db.txnDao().all().size)
+            assertEquals(1, db.accountDao().all().size)
+            assertTrue(db.tagDao().all().isEmpty())
+            assertTrue(db.txnTagDao().all().isEmpty())
+
+            val tagId = db.tagDao().insert(Tag(name = "عمل", color = "#123456"))
+            val txnId = db.txnDao().all().first().id
+            db.txnTagDao().link(TxnTag(txnId, tagId))
+            assertEquals(listOf(tagId), db.txnTagDao().tagIdsForTxn(txnId))
+            assertEquals(1, db.txnTagDao().txnIdsForTag(tagId).size)
+
+            val sql = db.openHelper.writableDatabase
+            sql.query("SELECT COUNT(*) FROM sqlite_master WHERE type = 'trigger' AND name LIKE 'tagsync_%'").use { c ->
+                c.moveToFirst(); assertEquals(SyncSchema.tagTriggers().size, c.getInt(0))
+            }
+            db.tagDao().delete(db.tagDao().get(tagId)!!)
+            assertTrue(db.txnTagDao().all().isEmpty())
+            assertNotNull(db.txnDao().get(txnId))
         } finally {
             db.close()
         }
