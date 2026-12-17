@@ -127,7 +127,7 @@ fun TagsScreen(vm: AppViewModel, onBack: () -> Unit) {
 /** Chips that filter a transaction list by one tag; shared by the search screen and the transactions list. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun TagFilterRow(tags: List<Tag>, selected: Long?, onSelect: (Long?) -> Unit, modifier: Modifier = Modifier) {
+fun TagFilterRow(tags: List<Tag>, selected: Long?, modifier: Modifier = Modifier, onSelect: (Long?) -> Unit) {
     if (tags.isEmpty()) return
     Row(
         modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = Spacing.md),
