@@ -2,6 +2,7 @@ package com.midroid.masarifi.data
 
 import androidx.room.ColumnInfo
 import androidx.room.Entity
+import androidx.room.ForeignKey
 import androidx.room.Index
 import androidx.room.PrimaryKey
 
@@ -250,4 +251,34 @@ data class RepairBatch(
     val changes: Int,
     val snapshot: String,
     val undone: Boolean = false,
+)
+
+/** A user tag for transactions (3.3.0). [name] is unique; [color] is an optional "#RRGGBB" value. Synced by uuid like bills. */
+@Entity(tableName = "tags", indices = [Index(value = ["name"], unique = true), Index(value = ["uuid"], unique = true)])
+data class Tag(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    val name: String,
+    val color: String? = null,
+    /** Stable cross-device id used by merge sync. */
+    @ColumnInfo(defaultValue = "") val uuid: String = newUuid(),
+    /** Last modification time (millis). Also bumped automatically by a DB trigger on every UPDATE (see [SyncSchema]). */
+    @ColumnInfo(defaultValue = "0") val updatedAt: Long = System.currentTimeMillis(),
+)
+
+/**
+ * Tag attached to a transaction. The row has no version of its own: the links of a transaction travel with its
+ * sync record (see [com.midroid.masarifi.data.sync.SyncService]), and both sides cascade on delete.
+ */
+@Entity(
+    tableName = "txn_tags",
+    primaryKeys = ["txnId", "tagId"],
+    foreignKeys = [
+        ForeignKey(entity = Txn::class, parentColumns = ["id"], childColumns = ["txnId"], onDelete = ForeignKey.CASCADE),
+        ForeignKey(entity = Tag::class, parentColumns = ["id"], childColumns = ["tagId"], onDelete = ForeignKey.CASCADE),
+    ],
+    indices = [Index("tagId")],
+)
+data class TxnTag(
+    val txnId: Long,
+    val tagId: Long,
 )

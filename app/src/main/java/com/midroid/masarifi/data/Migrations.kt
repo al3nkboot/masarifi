@@ -242,9 +242,27 @@ object Migrations {
         }
     }
 
+    const val CREATE_TAGS = "CREATE TABLE IF NOT EXISTS `tags` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `name` TEXT NOT NULL, " +
+        "`color` TEXT, `uuid` TEXT NOT NULL DEFAULT '', `updatedAt` INTEGER NOT NULL DEFAULT 0)"
+    const val CREATE_TXN_TAGS = "CREATE TABLE IF NOT EXISTS `txn_tags` (`txnId` INTEGER NOT NULL, `tagId` INTEGER NOT NULL, " +
+        "PRIMARY KEY(`txnId`, `tagId`), FOREIGN KEY(`txnId`) REFERENCES `transactions`(`id`) ON UPDATE NO ACTION ON DELETE CASCADE, " +
+        "FOREIGN KEY(`tagId`) REFERENCES `tags`(`id`) ON UPDATE NO ACTION ON DELETE CASCADE)"
+
+    /** 3.2.2 (v15) → 3.3.0 (v16): additive, user tags + the transaction↔tag links (both cascade on delete). */
+    val MIGRATION_15_16 = object : Migration(15, 16) {
+        override fun migrate(db: SupportSQLiteDatabase) {
+            db.execSQL(CREATE_TAGS)
+            db.execSQL("CREATE UNIQUE INDEX IF NOT EXISTS `index_tags_name` ON `tags` (`name`)")
+            db.execSQL("CREATE UNIQUE INDEX IF NOT EXISTS `index_tags_uuid` ON `tags` (`uuid`)")
+            db.execSQL(CREATE_TXN_TAGS)
+            db.execSQL("CREATE INDEX IF NOT EXISTS `index_txn_tags_tagId` ON `txn_tags` (`tagId`)")
+            SyncSchema.createTagTriggers(db)
+        }
+    }
+
     val ALL = arrayOf(
         MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7, MIGRATION_7_8, MIGRATION_8_9,
-        MIGRATION_9_10, MIGRATION_10_11, MIGRATION_11_12, MIGRATION_12_13, MIGRATION_13_14, MIGRATION_14_15,
+        MIGRATION_9_10, MIGRATION_10_11, MIGRATION_11_12, MIGRATION_12_13, MIGRATION_13_14, MIGRATION_14_15, MIGRATION_15_16,
     )
 }
 

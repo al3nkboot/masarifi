@@ -5,6 +5,7 @@ import androidx.room.Delete
 import androidx.room.Insert
 import androidx.room.OnConflictStrategy
 import androidx.room.Query
+import androidx.room.Transaction
 import androidx.room.Update
 import androidx.room.Upsert
 import kotlinx.coroutines.flow.Flow
@@ -339,3 +340,71 @@ interface CardMappingDao {
 }
 
 data class CardSeedRow(val sender: String, val accountId: Long, val body: String)
+
+/** User tags (3.3.0). Rows are synced by uuid; the DB triggers keep [Tag.updatedAt] current. */
+@Dao
+interface TagDao {
+    @Query("SELECT * FROM tags ORDER BY name COLLATE NOCASE, id")
+    fun observeAll(): Flow<List<Tag>>
+
+    @Query("SELECT * FROM tags ORDER BY name COLLATE NOCASE, id")
+    suspend fun all(): List<Tag>
+
+    @Query("SELECT * FROM tags WHERE id = :id")
+    suspend fun get(id: Long): Tag?
+
+    @Query("SELECT * FROM tags WHERE uuid = :uuid")
+    suspend fun byUuid(uuid: String): Tag?
+
+    @Insert
+    suspend fun insert(t: Tag): Long
+
+    @Update
+    suspend fun update(t: Tag)
+
+    @Delete
+    suspend fun delete(t: Tag)
+}
+
+/** Links between transactions and tags. A link has no version of its own: it travels with its transaction's sync record. */
+@Dao
+interface TxnTagDao {
+    @Query("SELECT * FROM txn_tags")
+    fun observeAll(): Flow<List<TxnTag>>
+
+    @Query("SELECT * FROM txn_tags")
+    suspend fun all(): List<TxnTag>
+
+    @Query("SELECT * FROM txn_tags WHERE txnId = :txnId")
+    suspend fun forTxn(txnId: Long): List<TxnTag>
+
+    @Query("SELECT tagId FROM txn_tags WHERE txnId = :txnId ORDER BY tagId")
+    suspend fun tagIdsForTxn(txnId: Long): List<Long>
+
+    @Query("SELECT txnId FROM txn_tags WHERE tagId = :tagId")
+    suspend fun txnIdsForTag(tagId: Long): List<Long>
+
+    @Insert(onConflict = OnConflictStrategy.IGNORE)
+    suspend fun link(link: TxnTag)
+
+    @Query("DELETE FROM txn_tags WHERE txnId = :txnId AND tagId = :tagId")
+    suspend fun unlink(txnId: Long, tagId: Long)
+
+    @Query("DELETE FROM txn_tags WHERE txnId = :txnId")
+    suspend fun clearForTxn(txnId: Long)
+
+    @Query("DELETE FROM txn_tags WHERE tagId = :tagId")
+    suspend fun clearForTag(tagId: Long)
+
+    /** Marks the transaction as changed so a link edit is part of its next sync record. */
+    @Query("UPDATE transactions SET updatedAt = :at WHERE id = :txnId")
+    suspend fun touchTxn(txnId: Long, at: Long)
+
+    /** Replaces all tags of one transaction and bumps its version (user edits; sync applies links without this). */
+    @Transaction
+    suspend fun replaceForTxn(txnId: Long, tagIds: Collection<Long>, at: Long = System.currentTimeMillis()) {
+        clearForTxn(txnId)
+        tagIds.forEach { link(TxnTag(txnId, it)) }
+        touchTxn(txnId, at)
+    }
+}
