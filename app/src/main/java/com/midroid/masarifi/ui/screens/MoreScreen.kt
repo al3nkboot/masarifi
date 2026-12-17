@@ -106,6 +106,7 @@ fun MoreScreen(vm: AppViewModel, navigate: (Route) -> Unit, modifier: Modifier, 
         SettingRow(AppIcons.Book, stringResource(R.string.shopping_lists), stringResource(R.string.shopping_lists_sub), onClick = { navigate(Route.ShoppingLists) })
         SettingRow(AppIcons.Wallet, stringResource(R.string.debts), stringResource(R.string.debts_sub), onClick = { navigate(Route.Debts) })
         SettingRow(AppIcons.Repeat, stringResource(R.string.repeating), stringResource(R.string.repeating_sub), onClick = { navigate(Route.Recurring) })
+        SettingRow(AppIcons.Copy, stringResource(R.string.templates), stringResource(R.string.templates_sub), onClick = { navigate(Route.Templates) })
 
         // Cards and messages: the SMS side of the app.
         SectionTitle(stringResource(R.string.section_cards))

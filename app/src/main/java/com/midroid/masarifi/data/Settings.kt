@@ -113,6 +113,19 @@ class SettingsStore(context: Context, prefsName: String = "masarifi_settings") {
     fun flag(key: String): Boolean = prefs.getBoolean("flag_$key", false)
     fun setFlag(key: String) = prefs.edit().putBoolean("flag_$key", true).apply()
 
+    /**
+     * Transaction templates as JSON under their own prefs key (see [TxnTemplates]): device-only,
+     * not synced and not in backup files, and a restore (which rewrites [AppSettings]) leaves them alone.
+     */
+    private val _templates = MutableStateFlow(TxnTemplates.decode(prefs.getString("txnTemplates", "") ?: ""))
+    val templates: StateFlow<List<TxnTemplate>> = _templates.asStateFlow()
+
+    @Synchronized
+    fun saveTemplates(list: List<TxnTemplate>) {
+        prefs.edit().putString("txnTemplates", TxnTemplates.encode(list)).apply()
+        _templates.value = list
+    }
+
     /** Home overview fold state; a per-device UI preference, so it is not synced. */
     var homeOverviewOpen: Boolean
         get() = prefs.getBoolean("homeOverviewOpen", false)

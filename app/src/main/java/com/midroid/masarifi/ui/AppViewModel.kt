@@ -31,6 +31,7 @@ import com.midroid.masarifi.data.Trip
 import com.midroid.masarifi.data.Tag
 import com.midroid.masarifi.data.Txn
 import com.midroid.masarifi.data.TxnTag
+import com.midroid.masarifi.data.TxnTemplate
 import com.midroid.masarifi.data.TxnType
 import com.midroid.masarifi.analysis.SubscriptionInference
 import com.midroid.masarifi.data.backup.BackupCodec
@@ -144,6 +145,7 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
             }
         }
         if (tagIds != null) ids.forEach { txnTagDao.replaceForTxn(it, tagIds) }
+        txnsChanged()
     }
     fun advance(time: Long, frequency: Int) = repo.advance(time, frequency)
     private val appLock = com.midroid.masarifi.data.AppLock(application)
@@ -355,6 +357,7 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
     val billUndo: SharedFlow<BillUndo> = _billUndo
 
     private fun billsChanged() { com.midroid.masarifi.widget.BillsWidget.refresh(getApplication()) }
+    private fun txnsChanged() { com.midroid.masarifi.widget.SpendingWidget.refresh(getApplication()) }
 
     fun saveBill(b: com.midroid.masarifi.bills.Bill) = viewModelScope.launch(Dispatchers.IO) { repo.bills.save(b); billsChanged() }
     fun deleteBill(b: com.midroid.masarifi.bills.Bill) = viewModelScope.launch(Dispatchers.IO) { repo.bills.delete(b.id); billsChanged() }
@@ -430,6 +433,11 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
 
     fun updateSettings(block: (AppSettings) -> AppSettings) = settingsStore.update(block)
 
+    /** Transaction templates (device-only JSON in settings; not backed up or synced). */
+    val templates: StateFlow<List<TxnTemplate>> = settingsStore.templates
+    fun addTemplate(t: TxnTemplate) = settingsStore.saveTemplates(settingsStore.templates.value + t)
+    fun deleteTemplate(t: TxnTemplate) = settingsStore.saveTemplates(settingsStore.templates.value.filterNot { it.id == t.id })
+
     /** Home overview fold state, kept across restarts (per device). */
     val homeOverviewOpen: Boolean get() = settingsStore.homeOverviewOpen
     fun setHomeOverviewOpen(open: Boolean) { settingsStore.homeOverviewOpen = open }
@@ -438,6 +446,7 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
     fun saveTxn(txn: Txn, repeat: Int?, tagIds: Collection<Long>? = null) = viewModelScope.launch(Dispatchers.IO) {
         val id = repo.saveTxn(txn, repeat)
         if (tagIds != null) txnTagDao.replaceForTxn(id, tagIds)
+        txnsChanged()
     }
     /** Tag ids of one transaction (loaded when an existing row is opened for editing). */
     suspend fun tagIdsOf(txnId: Long): List<Long> = withContext(Dispatchers.IO) { txnTagDao.tagIdsForTxn(txnId) }
@@ -447,7 +456,7 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
             ?: tagDao.get(tagDao.insert(Tag(name = name, uuid = com.midroid.masarifi.data.newUuid())))
     }
     suspend fun repeatOf(txn: Txn): Int = withContext(Dispatchers.IO) { repo.repeatOf(txn) }
-    fun deleteTxn(txn: Txn) = viewModelScope.launch(Dispatchers.IO) { repo.deleteTxn(txn) }
+    fun deleteTxn(txn: Txn) = viewModelScope.launch(Dispatchers.IO) { repo.deleteTxn(txn); txnsChanged() }
     fun saveAccount(a: Account) = viewModelScope.launch(Dispatchers.IO) { repo.saveAccount(a) }
     fun reorderAccounts(ids: List<Long>) = viewModelScope.launch(Dispatchers.IO) { repo.reorderAccounts(ids) }
     fun moveAccount(a: Account, toId: Long) = viewModelScope.launch(Dispatchers.IO) { repo.removeAccount(a, com.midroid.masarifi.data.Repository.AccountRemoval.MOVE, toId) }
@@ -747,7 +756,7 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
     }
     fun relinkDismiss() { relinkUi.value = null; relinkError.value = false }
 
-    // ---------------- bulk delete with undo ----------------
+    // ---------------- bulk edit & delete with undo ----------------
 
     private val _undoEvents = MutableSharedFlow<UndoEvent>(extraBufferCapacity = 4)
     val undoEvents: SharedFlow<UndoEvent> = _undoEvents
@@ -755,10 +764,46 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
     /** Deletes [ids] in one DB transaction, then offers undo via [undoEvents]. [message] formats the count. */
     fun deleteTxns(ids: Collection<Long>, message: (Int) -> String) = viewModelScope.launch {
         val rows = withContext(Dispatchers.IO) { repo.deleteTxns(ids) }
-        if (rows.isNotEmpty()) _undoEvents.tryEmit(UndoEvent(message(rows.size), rows))
+        if (rows.isNotEmpty()) { _undoEvents.tryEmit(UndoEvent(message(rows.size), rows)); txnsChanged() }
     }
 
-    fun undoDelete(rows: List<Txn>) = viewModelScope.launch(Dispatchers.IO) { repo.restoreTxns(rows) }
+    fun undoDelete(rows: List<Txn>) = viewModelScope.launch(Dispatchers.IO) { repo.restoreTxns(rows); txnsChanged() }
+
+    /**
+     * Bulk edit: moves the selected rows to [category]; only rows of the category's
+     * type change (transfers and rows already there are skipped, see [com.midroid.masarifi.analysis.BulkEdit]).
+     * [message] formats (changed, skipped) for the snackbar.
+     */
+    fun bulkSetCategory(ids: Collection<Long>, category: Category, message: (Int, Int) -> String) = viewModelScope.launch {
+        val plan = withContext(Dispatchers.IO) {
+            val rows = ids.chunked(500).flatMap { repo.txnDao.byIds(it) }
+            val plan = com.midroid.masarifi.analysis.BulkEdit.categoryPlan(rows, category)
+            if (plan.applyIds.isNotEmpty()) repo.inTransaction {
+                plan.applyIds.chunked(500).forEach { repo.txnDao.setCategory(it, category.id) }
+            }
+            plan
+        }
+        if (plan.applyIds.isNotEmpty()) { repo.notifyBulkChange(); txnsChanged() }
+        message(message(plan.applyIds.size, ids.size - plan.applyIds.size))
+    }
+
+    /**
+     * Bulk edit: adds [tag] to every selected row that does not already carry it,
+     * keeping each row's other tags. [message] formats (changed, skipped).
+     */
+    fun bulkAddTag(ids: Collection<Long>, tag: Tag, message: (Int, Int) -> String) = viewModelScope.launch {
+        val plan = withContext(Dispatchers.IO) {
+            val rows = ids.chunked(500).flatMap { repo.txnDao.byIds(it) }
+            val plan = com.midroid.masarifi.analysis.BulkEdit.tagPlan(rows, txnTagDao.txnIdsForTag(tag.id).toSet())
+            if (plan.applyIds.isNotEmpty()) repo.inTransaction {
+                val at = System.currentTimeMillis()
+                plan.applyIds.forEach { txnTagDao.link(com.midroid.masarifi.data.TxnTag(it, tag.id)); txnTagDao.touchTxn(it, at) }
+            }
+            plan
+        }
+        if (plan.applyIds.isNotEmpty()) txnsChanged()
+        message(message(plan.applyIds.size, ids.size - plan.applyIds.size))
+    }
 
     // ---------------- duplicates ----------------
 

@@ -52,6 +52,10 @@ interface TxnDao {
     @Query("UPDATE transactions SET categoryId = :to WHERE categoryId = :from")
     suspend fun moveCategory(from: Long, to: Long)
 
+    /** Bulk edit: moves the given rows to [categoryId] (the caller filters by type first). */
+    @Query("UPDATE transactions SET categoryId = :categoryId WHERE id IN (:ids)")
+    suspend fun setCategory(ids: List<Long>, categoryId: Long)
+
     @Query("SELECT * FROM transactions WHERE smsHash = :hash LIMIT 1")
     suspend fun byHash(hash: String): Txn?
 

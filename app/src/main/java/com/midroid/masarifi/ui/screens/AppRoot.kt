@@ -93,6 +93,7 @@ private fun RouteContent(
         Route.Duplicates -> DuplicatesScreen(vm, navigate, back, snackbar)
         Route.Categories -> CategoriesScreen(vm, back)
         Route.Tags -> TagsScreen(vm, back)
+        Route.Templates -> TemplatesScreen(vm, back)
         Route.Recurring -> RecurringScreen(vm, back)
         Route.SmsSettings -> SmsSettingsScreen(vm, back, snackbar, onRepair = { navigate(Route.Repair) })
         Route.Repair -> RepairScreen(vm, back, snackbar)

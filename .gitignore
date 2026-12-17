@@ -21,3 +21,5 @@ signing.properties
 *.pem
 /out/
 dist/
+
+opencode.json

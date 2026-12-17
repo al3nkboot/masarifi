@@ -59,6 +59,7 @@ import androidx.compose.material3.rememberDatePickerState
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.material3.rememberTimePickerState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -70,15 +71,20 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.midroid.masarifi.R
+import com.midroid.masarifi.analysis.AmountCalculator
 import com.midroid.masarifi.analysis.ReceiptOcr
 import com.midroid.masarifi.analysis.ReceiptOcrScanner
 import com.midroid.masarifi.data.Account
@@ -169,6 +175,7 @@ fun AddEditScreen(vm: AppViewModel, route: Route.Edit, onBack: () -> Unit, onEdi
     val errSplit = stringResource(R.string.split_invalid)
     fun pickCategory(id: Long) { val i = partPick; if (i != null) { parts[i] = id to parts[i].second; partPick = null } else categoryId = id; picker = null }
     var confirmDelete by remember { mutableStateOf(false) }
+    var showCalc by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<String?>(null) }
     /** Possible duplicate found when saving a new transaction: (draft, existing matches, "continue" mode). */
     var dupWarning by remember { mutableStateOf<Triple<Txn, List<Txn>, Boolean>?>(null) }
@@ -243,6 +250,26 @@ fun AddEditScreen(vm: AppViewModel, route: Route.Edit, onBack: () -> Unit, onEdi
                 colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.background),
             )
         },
+        // Save stays reachable however long the form grows (the tag picker pushed it off-screen).
+        bottomBar = {
+            Row(
+                Modifier.fillMaxWidth().imePadding().padding(horizontal = 16.dp, vertical = 10.dp),
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
+            ) {
+                Button(
+                    onClick = { attemptSave(continueMode = false) },
+                    modifier = Modifier.weight(2f).height(48.dp),
+                    colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primary),
+                    shape = RoundedCornerShape(8.dp),
+                ) { Text(stringResource(R.string.save), color = Color.White) }
+                if (existing == null) {
+                    OutlinedButton(
+                        onClick = { attemptSave(continueMode = true) },
+                        modifier = Modifier.weight(1f).height(48.dp), shape = RoundedCornerShape(8.dp),
+                    ) { Text(stringResource(R.string.continue_add)) }
+                }
+            }
+        },
     ) { padding ->
         Column(Modifier.padding(padding).fillMaxSize().imePadding().verticalScroll(rememberScrollState())) {
             androidx.compose.material3.SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp)) {
@@ -264,6 +291,11 @@ fun AddEditScreen(vm: AppViewModel, route: Route.Edit, onBack: () -> Unit, onEdi
                 textStyle = MaterialTheme.typography.displaySmall.copy(color = typeColor, fontFeatureSettings = "tnum", textAlign = androidx.compose.ui.text.style.TextAlign.Center),
                 placeholder = { Text("0.000", style = MaterialTheme.typography.displaySmall, color = c.muted, textAlign = androidx.compose.ui.text.style.TextAlign.Center, modifier = Modifier.fillMaxWidth()) },
                 supportingText = { Text(stringResource(R.string.amount) + " · " + s.currencyInfo.symbol(s.arabic), modifier = Modifier.fillMaxWidth(), textAlign = androidx.compose.ui.text.style.TextAlign.Center) },
+                trailingIcon = {
+                    IconButton(onClick = { showCalc = true }, modifier = Modifier.testTag("amount_calculator")) {
+                        Icon(com.midroid.masarifi.ui.components.AppIcons.Calculator, stringResource(R.string.calc_title), tint = typeColor)
+                    }
+                },
                 colors = TextFieldDefaults.colors(
                     focusedContainerColor = Color.Transparent, unfocusedContainerColor = Color.Transparent,
                     focusedIndicatorColor = typeColor, unfocusedIndicatorColor = c.divider,
@@ -311,14 +343,6 @@ fun AddEditScreen(vm: AppViewModel, route: Route.Edit, onBack: () -> Unit, onEdi
             }
             FieldRow(stringResource(R.string.note)) { PlainField(note, { note = it }, KeyboardType.Text) }
             FieldRow(stringResource(R.string.description)) { PlainField(description, { description = it }, KeyboardType.Text, singleLine = false) }
-            TagField(
-                tags = tags,
-                selected = selectedTagIds.toSet(),
-                newTag = newTagText,
-                onNewTagChange = { newTagText = it },
-                onToggle = { id -> selectedTagIds = if (id in selectedTagIds) selectedTagIds - id else selectedTagIds + id },
-                onAdd = { addTag() },
-            )
             ReceiptField(vm, txnUuid) { result ->
                 result.amountMilli?.let { amountText = Money.toInput(it, s.currencyInfo) }
                 result.dateMillis?.let { dateTime = it }
@@ -339,6 +363,14 @@ fun AddEditScreen(vm: AppViewModel, route: Route.Edit, onBack: () -> Unit, onEdi
                     Text(stringResource(R.string.part_of_repeat), color = c.muted, fontSize = 12.sp, modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp))
                 }
             }
+            TagField(
+                tags = tags,
+                selected = selectedTagIds.toSet(),
+                newTag = newTagText,
+                onNewTagChange = { newTagText = it },
+                onToggle = { id -> selectedTagIds = if (id in selectedTagIds) selectedTagIds - id else selectedTagIds + id },
+                onAdd = { addTag() },
+            )
             if (existing?.isAuto == true) {
                 Column(Modifier.padding(16.dp).fillMaxWidth().background(c.card, RoundedCornerShape(8.dp)).padding(12.dp)) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
@@ -397,21 +429,6 @@ fun AddEditScreen(vm: AppViewModel, route: Route.Edit, onBack: () -> Unit, onEdi
                 }
             }
             error?.let { Text(it, color = MaterialTheme.colorScheme.error, modifier = Modifier.padding(16.dp)) }
-            Spacer(Modifier.height(16.dp))
-            Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                Button(
-                    onClick = { attemptSave(continueMode = false) },
-                    modifier = Modifier.weight(2f).height(48.dp),
-                    colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primary),
-                    shape = RoundedCornerShape(8.dp),
-                ) { Text(stringResource(R.string.save), color = Color.White) }
-                if (existing == null) {
-                    OutlinedButton(
-                        onClick = { attemptSave(continueMode = true) },
-                        modifier = Modifier.weight(1f).height(48.dp), shape = RoundedCornerShape(8.dp),
-                    ) { Text(stringResource(R.string.continue_add)) }
-                }
-            }
             Spacer(Modifier.height(24.dp))
         }
     }
@@ -500,6 +517,15 @@ fun AddEditScreen(vm: AppViewModel, route: Route.Edit, onBack: () -> Unit, onEdi
         ConfirmDialog(
             stringResource(R.string.delete), stringResource(R.string.confirm_delete_txn), stringResource(R.string.delete),
             onConfirm = { vm.deleteTxn(existing); onBack() }, onDismiss = { confirmDelete = false },
+        )
+    }
+    if (showCalc) {
+        AmountCalculatorDialog(
+            initial = amountText,
+            currency = s.currencyInfo,
+            arabic = s.arabic,
+            onDismiss = { showCalc = false },
+            onUse = { milli -> amountText = Money.toInput(milli, s.currencyInfo); showCalc = false },
         )
     }
 }
@@ -745,5 +771,101 @@ private fun ReceiptField(vm: AppViewModel, txnUuid: String, onParsed: (ReceiptOc
     if (confirm) ConfirmDialog(
         stringResource(R.string.receipt_delete), stringResource(R.string.receipt_confirm_delete), stringResource(R.string.delete),
         onConfirm = { vm.deleteReceipt(txnUuid); confirm = false }, onDismiss = { confirm = false },
+    )
+}
+
+/** Calculator for the amount field: type or tap an expression, preview the result, then use it. */
+@Composable
+private fun AmountCalculatorDialog(
+    initial: String,
+    currency: com.midroid.masarifi.util.CurrencyInfo,
+    arabic: Boolean,
+    onDismiss: () -> Unit,
+    onUse: (Long) -> Unit,
+) {
+    var expression by rememberSaveable { mutableStateOf(initial) }
+    val result = remember(expression) { AmountCalculator.evaluate(expression) }
+    val backspaceLabel = stringResource(R.string.calc_backspace)
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.calc_title)) },
+        text = {
+            Column(Modifier.verticalScroll(rememberScrollState())) {
+                // Arithmetic reads left-to-right even in the Arabic (RTL) UI.
+                CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
+                    Column {
+                        OutlinedTextField(
+                            value = expression,
+                            onValueChange = { expression = it },
+                            singleLine = true,
+                            label = { Text(stringResource(R.string.calc_expression)) },
+                            placeholder = { Text(stringResource(R.string.calc_hint)) },
+                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Text),
+                            modifier = Modifier.fillMaxWidth().testTag("calc_expression"),
+                        )
+                        Spacer(Modifier.height(8.dp))
+                        when {
+                            result != null -> Text(
+                                stringResource(R.string.calc_result, Money.format(result, currency, arabic)),
+                                style = MaterialTheme.typography.titleMedium,
+                                fontWeight = FontWeight.SemiBold,
+                            )
+                            expression.isNotBlank() -> Text(
+                                stringResource(R.string.calc_invalid),
+                                color = MaterialTheme.colorScheme.error,
+                                style = MaterialTheme.typography.bodyMedium,
+                            )
+                            else -> Text(
+                                stringResource(R.string.calc_hint),
+                                color = AppTheme.colors.muted,
+                                style = MaterialTheme.typography.bodyMedium,
+                            )
+                        }
+                        Spacer(Modifier.height(12.dp))
+                        val rows = listOf(
+                            listOf("7", "8", "9", "÷"),
+                            listOf("4", "5", "6", "×"),
+                            listOf("1", "2", "3", "-"),
+                            listOf("0", ".", "(", ")"),
+                            listOf("+", "⌫"),
+                        )
+                        rows.forEach { row ->
+                            Row(
+                                Modifier.fillMaxWidth().padding(vertical = 3.dp),
+                                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            ) {
+                                row.forEach { key ->
+                                    OutlinedButton(
+                                        onClick = {
+                                            expression = if (key == "⌫") expression.dropLast(1) else expression + key
+                                        },
+                                        shape = RoundedCornerShape(8.dp),
+                                        modifier = Modifier.weight(1f).height(48.dp)
+                                            .then(if (key == "⌫") Modifier.semantics { contentDescription = backspaceLabel } else Modifier),
+                                    ) { Text(key, fontSize = 18.sp) }
+                                }
+                                if (row.size < 4) {
+                                    OutlinedButton(
+                                        onClick = { expression = "" },
+                                        shape = RoundedCornerShape(8.dp),
+                                        modifier = Modifier.weight(2f).height(48.dp),
+                                    ) { Text(stringResource(R.string.calc_clear)) }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        confirmButton = {
+            TextButton(
+                onClick = { result?.takeIf { it > 0 }?.let(onUse) },
+                enabled = result != null && result > 0,
+                modifier = Modifier.testTag("calc_use"),
+            ) { Text(stringResource(R.string.calc_use)) }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) }
+        },
     )
 }

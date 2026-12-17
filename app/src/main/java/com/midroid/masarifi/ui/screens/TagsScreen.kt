@@ -44,8 +44,10 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.midroid.masarifi.R
+import com.midroid.masarifi.analysis.TagStats
 import com.midroid.masarifi.data.Tag
 import com.midroid.masarifi.ui.AppViewModel
+import com.midroid.masarifi.ui.Fmt
 import com.midroid.masarifi.ui.components.AppIcons
 import com.midroid.masarifi.ui.components.ConfirmDialog
 import com.midroid.masarifi.ui.components.EmptyState
@@ -60,9 +62,13 @@ import com.midroid.masarifi.ui.theme.AppTheme
 fun TagsScreen(vm: AppViewModel, onBack: () -> Unit) {
     val tags by vm.tags.collectAsStateWithLifecycle()
     val links by vm.txnTags.collectAsStateWithLifecycle()
+    val txns by vm.txns.collectAsStateWithLifecycle()
+    val s by vm.settings.collectAsStateWithLifecycle()
     var renaming by remember { mutableStateOf<Tag?>(null) }
     var deleting by remember { mutableStateOf<Tag?>(null) }
-    val counts = remember(links) { links.groupingBy { it.tagId }.eachCount() }
+    // Sorted by expense total descending, then name.
+    val stats = remember(tags, links, txns) { TagStats.compute(tags, links, txns) }
+    val counts = remember(stats) { stats.associate { it.tag.id to it.count } }
 
     Scaffold(
         topBar = {
@@ -76,8 +82,9 @@ fun TagsScreen(vm: AppViewModel, onBack: () -> Unit) {
         Column(Modifier.padding(padding).fillMaxSize()) {
             if (tags.isEmpty()) EmptyState(stringResource(R.string.tags_empty))
             else LazyColumn(Modifier.fillMaxSize()) {
-                items(tags, key = { it.id }) { tag ->
-                    val count = counts[tag.id] ?: 0
+                items(stats, key = { it.tag.id }) { stat ->
+                    val tag = stat.tag
+                    val count = stat.count
                     Row(
                         Modifier.fillMaxWidth().padding(start = Spacing.lg, end = Spacing.xs),
                         verticalAlignment = Alignment.CenterVertically,
@@ -91,6 +98,17 @@ fun TagsScreen(vm: AppViewModel, onBack: () -> Unit) {
                                 style = MaterialTheme.typography.bodySmall,
                                 color = AppTheme.colors.muted,
                             )
+                            val totals = buildList {
+                                if (stat.expenseTotal > 0) add(stringResource(R.string.tag_stats_expense, Fmt.money(stat.expenseTotal, s)))
+                                if (stat.incomeTotal > 0) add(stringResource(R.string.tag_stats_income, Fmt.money(stat.incomeTotal, s)))
+                            }
+                            if (totals.isNotEmpty()) {
+                                Text(
+                                    totals.joinToString(" · "),
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = AppTheme.colors.muted,
+                                )
+                            }
                         }
                         IconButton(onClick = { renaming = tag }) {
                             Icon(Icons.Outlined.Edit, stringResource(R.string.tag_rename_cd, tag.name), tint = AppTheme.colors.muted, modifier = Modifier.size(20.dp))

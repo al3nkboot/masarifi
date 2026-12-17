@@ -28,8 +28,8 @@ android {
         applicationId = "com.midroid.masarifi"
         minSdk = 26
         targetSdk = 36
-        versionCode = 35
-        versionName = "3.2.2"
+        versionCode = 36
+        versionName = "3.3.0"
         ndk {
             abiFilters += "arm64-v8a"
         }

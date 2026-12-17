@@ -9,6 +9,7 @@ sealed interface Route {
     data class TxnList(val title: String, val categoryId: Long? = null, val accountId: Long? = null, val from: Long? = null, val to: Long? = null, val note: String? = null, val type: Int? = null) : Route
     data object Categories : Route
     data object Tags : Route
+    data object Templates : Route
     data object Recurring : Route
     data object SmsSettings : Route
     data object Backup : Route
