@@ -28,6 +28,7 @@ import com.midroid.masarifi.data.ShoppingItem
 import com.midroid.masarifi.data.ShoppingList
 import com.midroid.masarifi.data.ShoppingTotals
 import com.midroid.masarifi.data.Trip
+import com.midroid.masarifi.data.Tag
 import com.midroid.masarifi.data.Txn
 import com.midroid.masarifi.data.TxnType
 import com.midroid.masarifi.analysis.SubscriptionInference
@@ -65,6 +66,8 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
     private val app = application.app
     val repo = app.repository
     private val settingsStore = app.settings
+    private val tagDao = repo.database.tagDao()
+    private val txnTagDao = repo.database.txnTagDao()
 
     val settings: StateFlow<AppSettings> = settingsStore.state
 
@@ -82,6 +85,8 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
     val deletedAccounts: StateFlow<List<Account>> = allAccounts.map { list -> list.filter { it.deletedAt != null } }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
     val categories: StateFlow<List<Category>> = repo.categoryDao.observeAll().stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+    /** User tags shown as choices in the add/edit screen (3.3.0). */
+    val tags: StateFlow<List<Tag>> = tagDao.observeAll().stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
     val budgets: StateFlow<List<Budget>> = repo.budgetDao.observeAll().stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
     val recurring: StateFlow<List<Recurring>> = repo.recurringDao.observeAll().stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
     val merchantRules: StateFlow<List<MerchantRule>> = repo.merchantRuleDao.observeAll().stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
@@ -119,13 +124,14 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
         receipts.delete(listOf(com.midroid.masarifi.data.backup.receiptName(txnUuid))); receiptVersion.value++
     }
     /** Saves one purchase as one row per part (same date / account / note, shared splitGroup); the first part keeps [base]'s uuid (and receipt). */
-    fun saveSplit(base: Txn, parts: List<Pair<Long, Long>>) = viewModelScope.launch(Dispatchers.IO) {
+    fun saveSplit(base: Txn, parts: List<Pair<Long, Long>>, tagIds: Collection<Long>? = null) = viewModelScope.launch(Dispatchers.IO) {
         val group = com.midroid.masarifi.data.newUuid()
-        repo.inTransaction {
-            parts.forEachIndexed { i, (cat, amt) ->
+        val ids = repo.inTransaction {
+            parts.mapIndexed { i, (cat, amt) ->
                 repo.saveTxn(base.copy(id = 0, amount = amt, categoryId = cat, splitGroup = group, uuid = if (i == 0) base.uuid else com.midroid.masarifi.data.newUuid()))
             }
         }
+        if (tagIds != null) ids.forEach { txnTagDao.replaceForTxn(it, tagIds) }
     }
     fun advance(time: Long, frequency: Int) = repo.advance(time, frequency)
     private val appLock = com.midroid.masarifi.data.AppLock(application)
@@ -416,8 +422,18 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
     val homeOverviewOpen: Boolean get() = settingsStore.homeOverviewOpen
     fun setHomeOverviewOpen(open: Boolean) { settingsStore.homeOverviewOpen = open }
 
-    /** [repeat] null = keep the existing repeat rule unchanged. */
-    fun saveTxn(txn: Txn, repeat: Int?) = viewModelScope.launch(Dispatchers.IO) { repo.saveTxn(txn, repeat) }
+    /** [repeat] null = keep the existing repeat rule unchanged. [tagIds] null = leave the transaction's tags unchanged. */
+    fun saveTxn(txn: Txn, repeat: Int?, tagIds: Collection<Long>? = null) = viewModelScope.launch(Dispatchers.IO) {
+        val id = repo.saveTxn(txn, repeat)
+        if (tagIds != null) txnTagDao.replaceForTxn(id, tagIds)
+    }
+    /** Tag ids of one transaction (loaded when an existing row is opened for editing). */
+    suspend fun tagIdsOf(txnId: Long): List<Long> = withContext(Dispatchers.IO) { txnTagDao.tagIdsForTxn(txnId) }
+    /** Returns the tag with [name] (case-insensitive), inserting a new one with a fresh uuid when needed. */
+    suspend fun ensureTag(name: String): Tag? = withContext(Dispatchers.IO) {
+        tagDao.all().firstOrNull { it.name.equals(name, ignoreCase = true) }
+            ?: tagDao.get(tagDao.insert(Tag(name = name, uuid = com.midroid.masarifi.data.newUuid())))
+    }
     suspend fun repeatOf(txn: Txn): Int = withContext(Dispatchers.IO) { repo.repeatOf(txn) }
     fun deleteTxn(txn: Txn) = viewModelScope.launch(Dispatchers.IO) { repo.deleteTxn(txn) }
     fun saveAccount(a: Account) = viewModelScope.launch(Dispatchers.IO) { repo.saveAccount(a) }

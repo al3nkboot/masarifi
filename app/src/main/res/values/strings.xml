@@ -804,4 +804,7 @@
     <string name="jamaiya_empty">No jamaiya yet. Tap + to add one.</string>
     <string name="jamaiya_delete_title">Delete jamaiya?</string>
     <string name="jamaiya_delete_text">Delete «%1$s»?</string>
+    <string name="tags">Tags</string>
+    <string name="tag_new_hint">New tag</string>
+    <string name="tag_add">Add</string>
 </resources>

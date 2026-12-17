@@ -804,4 +804,7 @@
     <string name="jamaiya_empty">ما عندك جمعيات للحين. اضغط + وأضف جمعية.</string>
     <string name="jamaiya_delete_title">حذف الجمعية؟</string>
     <string name="jamaiya_delete_text">حذف «%1$s»؟</string>
+    <string name="tags">الوسوم</string>
+    <string name="tag_new_hint">وسم جديد</string>
+    <string name="tag_add">إضافة</string>
 </resources>

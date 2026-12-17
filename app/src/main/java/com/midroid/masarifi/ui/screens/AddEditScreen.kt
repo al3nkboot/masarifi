@@ -39,12 +39,14 @@ import androidx.compose.material3.DatePickerDialog
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -82,6 +84,7 @@ import com.midroid.masarifi.analysis.ReceiptOcrScanner
 import com.midroid.masarifi.data.Account
 import com.midroid.masarifi.data.Category
 import com.midroid.masarifi.data.Repeat
+import com.midroid.masarifi.data.Tag
 import com.midroid.masarifi.data.Txn
 import com.midroid.masarifi.data.TxnType
 import com.midroid.masarifi.ui.AppViewModel
@@ -105,6 +108,7 @@ fun AddEditScreen(vm: AppViewModel, route: Route.Edit, onBack: () -> Unit, onEdi
     val categories by vm.categories.collectAsStateWithLifecycle()
     val trips by vm.trips.collectAsStateWithLifecycle()
     val txns by vm.txns.collectAsStateWithLifecycle()
+    val tags by vm.tags.collectAsStateWithLifecycle()
     val c = AppTheme.colors
 
     val existing: Txn? = remember(route.txnId, txns) { route.txnId?.let { id -> txns.firstOrNull { it.id == id } } }
@@ -124,6 +128,25 @@ fun AddEditScreen(vm: AppViewModel, route: Route.Edit, onBack: () -> Unit, onEdi
     var repeatLoaded by rememberSaveable { mutableStateOf(route.txnId == null) }
     LaunchedEffect(existing?.id) {
         if (!repeatLoaded && existing != null) { repeat = vm.repeatOf(existing); repeatLoaded = true }
+    }
+    /** Chosen tags; for existing rows they are loaded from txn_tags before saving can replace them. */
+    var selectedTagIds by rememberSaveable { mutableStateOf(emptyList<Long>()) }
+    var tagsLoaded by rememberSaveable { mutableStateOf(route.txnId == null) }
+    LaunchedEffect(existing?.id) {
+        val id = existing?.id
+        if (!tagsLoaded && id != null) { selectedTagIds = vm.tagIdsOf(id); tagsLoaded = true }
+    }
+    var newTagText by rememberSaveable { mutableStateOf("") }
+    val tagScope = androidx.compose.runtime.rememberCoroutineScope()
+    fun addTag() {
+        val name = newTagText.trim()
+        if (name.isEmpty()) return
+        tagScope.launch {
+            vm.ensureTag(name)?.let { t ->
+                if (t.id !in selectedTagIds) selectedTagIds = selectedTagIds + t.id
+                newTagText = ""
+            }
+        }
     }
 
     LaunchedEffect(existing) {
@@ -178,9 +201,9 @@ fun AddEditScreen(vm: AppViewModel, route: Route.Edit, onBack: () -> Unit, onEdi
         )
     }
 
-    fun resetForNext() { amountText = ""; note = ""; description = ""; error = null; repeat = Repeat.NONE; dupWarning = null; draftUuid = com.midroid.masarifi.data.newUuid(); splitOn = false; parts.clear() }
+    fun resetForNext() { amountText = ""; note = ""; description = ""; error = null; repeat = Repeat.NONE; dupWarning = null; draftUuid = com.midroid.masarifi.data.newUuid(); splitOn = false; parts.clear(); selectedTagIds = emptyList(); newTagText = "" }
     fun doSave(t: Txn, continueMode: Boolean) {
-        vm.saveTxn(t, if (repeatLoaded) repeat else null)
+        vm.saveTxn(t, if (repeatLoaded) repeat else null, if (tagsLoaded) selectedTagIds else null)
         if (continueMode) resetForNext() else onBack()
     }
     fun attemptSave(continueMode: Boolean) {
@@ -188,7 +211,7 @@ fun AddEditScreen(vm: AppViewModel, route: Route.Edit, onBack: () -> Unit, onEdi
         if (splitOn && canSplit) {
             val ps = parts.map { (cat, txt) -> cat?.takeIf { id -> categories.any { it.id == id && it.type == type } } to Money.parse(txt) }
             if (!com.midroid.masarifi.analysis.SplitLogic.isValid(t.amount, ps)) { error = errSplit; return }
-            vm.saveSplit(t, ps.map { it.first!! to it.second!! })
+            vm.saveSplit(t, ps.map { it.first!! to it.second!! }, if (tagsLoaded) selectedTagIds else null)
             if (continueMode) resetForNext() else onBack()
             return
         }
@@ -288,6 +311,14 @@ fun AddEditScreen(vm: AppViewModel, route: Route.Edit, onBack: () -> Unit, onEdi
             }
             FieldRow(stringResource(R.string.note)) { PlainField(note, { note = it }, KeyboardType.Text) }
             FieldRow(stringResource(R.string.description)) { PlainField(description, { description = it }, KeyboardType.Text, singleLine = false) }
+            TagField(
+                tags = tags,
+                selected = selectedTagIds.toSet(),
+                newTag = newTagText,
+                onNewTagChange = { newTagText = it },
+                onToggle = { id -> selectedTagIds = if (id in selectedTagIds) selectedTagIds - id else selectedTagIds + id },
+                onAdd = { addTag() },
+            )
             ReceiptField(vm, txnUuid) { result ->
                 result.amountMilli?.let { amountText = Money.toInput(it, s.currencyInfo) }
                 result.dateMillis?.let { dateTime = it }
@@ -493,6 +524,54 @@ private fun FieldRow(label: String, content: @Composable () -> Unit) {
         }
         HorizontalDivider(Modifier.padding(start = 16.dp, end = 16.dp), color = AppTheme.colors.divider)
     }
+}
+
+/** Tag picker for the add/edit screen: existing tags as toggleable chips plus a field for a new tag. */
+@OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
+@Composable
+private fun TagField(
+    tags: List<Tag>,
+    selected: Set<Long>,
+    newTag: String,
+    onNewTagChange: (String) -> Unit,
+    onToggle: (Long) -> Unit,
+    onAdd: () -> Unit,
+) {
+    val c = AppTheme.colors
+    Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp)) {
+        Text(stringResource(R.string.tags), color = c.muted, fontSize = 14.sp)
+        if (tags.isNotEmpty()) {
+            Spacer(Modifier.height(4.dp))
+            androidx.compose.foundation.layout.FlowRow(
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                verticalArrangement = Arrangement.spacedBy(4.dp),
+                modifier = Modifier.testTag("tag_picker"),
+            ) {
+                tags.forEach { tag ->
+                    FilterChip(
+                        selected = tag.id in selected,
+                        onClick = { onToggle(tag.id) },
+                        label = { Text(tag.name) },
+                    )
+                }
+            }
+        }
+        Spacer(Modifier.height(4.dp))
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            OutlinedTextField(
+                value = newTag,
+                onValueChange = onNewTagChange,
+                singleLine = true,
+                placeholder = { Text(stringResource(R.string.tag_new_hint)) },
+                modifier = Modifier.weight(1f).testTag("tag_input"),
+            )
+            Spacer(Modifier.width(8.dp))
+            TextButton(onClick = onAdd, enabled = newTag.isNotBlank(), modifier = Modifier.testTag("tag_add")) {
+                Text(stringResource(R.string.tag_add))
+            }
+        }
+    }
+    HorizontalDivider(Modifier.padding(start = 16.dp, end = 16.dp), color = c.divider)
 }
 
 @Composable
