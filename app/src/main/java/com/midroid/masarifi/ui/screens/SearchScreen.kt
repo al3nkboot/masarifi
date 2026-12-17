@@ -23,6 +23,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -50,7 +51,12 @@ fun SearchScreen(vm: AppViewModel, filter: Route.TxnList?, navigate: (Route) -> 
     val s by vm.settings.collectAsStateWithLifecycle()
     val all by vm.txns.collectAsStateWithLifecycle()
     val labels = rememberLabels(vm)
+    val tags by vm.tags.collectAsStateWithLifecycle()
+    val tagLinks by vm.txnTags.collectAsStateWithLifecycle()
     var query by rememberSaveable { mutableStateOf("") }
+    var tagFilter by rememberSaveable { mutableStateOf<Long?>(null) }
+    LaunchedEffect(tags) { if (tagFilter != null && tags.none { it.id == tagFilter }) tagFilter = null }
+    val tagIdsByTxn = remember(tagLinks) { tagLinks.groupBy({ it.txnId }, { it.tagId }) }
 
     val base = remember(all, filter) {
         if (filter == null) all else all.filter { t ->
@@ -60,11 +66,13 @@ fun SearchScreen(vm: AppViewModel, filter: Route.TxnList?, navigate: (Route) -> 
                 (filter.note == null || t.note.trim() == filter.note) && (filter.type == null || t.type == filter.type)
         }
     }
-    val results = remember(base, query, labels) {
+    val results = remember(base, query, labels, tagFilter, tagIdsByTxn) {
+        val tag = tagFilter
+        val tagged = if (tag == null) base else base.filter { t -> tag in tagIdsByTxn[t.id].orEmpty() }
         val q = query.trim().lowercase()
-        if (q.isEmpty()) base else {
+        if (q.isEmpty()) tagged else {
             val amount = Money.parse(q)
-            base.filter { t ->
+            tagged.filter { t ->
                 t.note.lowercase().contains(q) || t.description.lowercase().contains(q) || (t.merchant?.lowercase()?.contains(q) == true) ||
                     labels.category(t).lowercase().contains(q) || labels.account(t).lowercase().contains(q) ||
                     (amount != null && amount > 0 && t.amount == amount)
@@ -98,6 +106,7 @@ fun SearchScreen(vm: AppViewModel, filter: Route.TxnList?, navigate: (Route) -> 
                 placeholder = { Text(stringResource(R.string.search_hint)) }, singleLine = true,
                 leadingIcon = { Icon(Icons.Filled.Search, null) },
             )
+            TagFilterRow(tags, tagFilter) { tagFilter = it }
             if (currentBalance != null) {
                 androidx.compose.foundation.layout.Row(Modifier.fillMaxWidth().padding(horizontal = Spacing.md, vertical = Spacing.xs), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
                     Text(stringResource(R.string.current_balance), Modifier.weight(1f), color = AppTheme.colors.muted)

@@ -807,4 +807,15 @@
     <string name="tags">الوسوم</string>
     <string name="tag_new_hint">وسم جديد</string>
     <string name="tag_add">إضافة</string>
+    <string name="tags_sub">إعادة تسمية الوسوم أو حذفها</string>
+    <string name="tags_empty">ما عندك وسوم بعد. أضفها أثناء إضافة عملية أو تعديلها.</string>
+    <string name="tag_name">اسم الوسم</string>
+    <string name="tag_rename">إعادة تسمية الوسم</string>
+    <string name="tag_name_exists">يوجد وسم بهذا الاسم</string>
+    <string name="tag_usage">%1$d عملية</string>
+    <string name="tag_delete_title">حذف الوسم؟</string>
+    <string name="tag_delete_text">حذف «%1$s»؟ العمليات المرتبطة به (%2$d) تبقى كما هي، ويُزال الوسم عنها فقط.</string>
+    <string name="tag_filter">الوسم</string>
+    <string name="tag_rename_cd">إعادة تسمية %1$s</string>
+    <string name="tag_delete_cd">حذف %1$s</string>
 </resources>

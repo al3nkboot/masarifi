@@ -92,6 +92,7 @@ private fun RouteContent(
         is Route.TxnList -> SearchScreen(vm, r, navigate, back, snackbar)
         Route.Duplicates -> DuplicatesScreen(vm, navigate, back, snackbar)
         Route.Categories -> CategoriesScreen(vm, back)
+        Route.Tags -> TagsScreen(vm, back)
         Route.Recurring -> RecurringScreen(vm, back)
         Route.SmsSettings -> SmsSettingsScreen(vm, back, snackbar, onRepair = { navigate(Route.Repair) })
         Route.Repair -> RepairScreen(vm, back, snackbar)

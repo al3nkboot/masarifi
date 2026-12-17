@@ -133,15 +133,24 @@ fun TransScreen(vm: AppViewModel, navigate: (Route) -> Unit, modifier: Modifier)
     val ym by vm.month.collectAsStateWithLifecycle()
     var tab by rememberSaveable { mutableIntStateOf(0) }
     var typeFilter by rememberSaveable { mutableStateOf<Int?>(null) }
+    var tagFilter by rememberSaveable { mutableStateOf<Long?>(null) }
     var paydayDialog by rememberSaveable { mutableStateOf(false) }
     val ctx = LocalContext.current
     val labels = rememberLabels(vm)
+    val tags by vm.tags.collectAsStateWithLifecycle()
+    val tagLinks by vm.txnTags.collectAsStateWithLifecycle()
+    androidx.compose.runtime.LaunchedEffect(tags) { if (tagFilter != null && tags.none { it.id == tagFilter }) tagFilter = null }
+    val tagIdsByTxn = remember(tagLinks) { tagLinks.groupBy({ it.txnId }, { it.tagId }) }
 
     val isYearTab = tab == 2
     val range = Fmt.monthRange(ym, s.financialMonthStartDay)
     val monthTxns = remember(all, ym, s.financialMonthStartDay) { all.filter { it.dateTime in range } }
-    val monthShown = remember(monthTxns, typeFilter) {
-        if (typeFilter == null) monthTxns else monthTxns.filter { it.type == typeFilter }
+    val monthShown = remember(monthTxns, typeFilter, tagFilter, tagIdsByTxn) {
+        val tag = tagFilter
+        monthTxns.filter { t ->
+            (typeFilter == null || t.type == typeFilter) &&
+                (tag == null || tag in tagIdsByTxn[t.id].orEmpty())
+        }
     }
     // The year tab follows the financial year: January's period start to next January's.
     val yearTxns = remember(all, ym.year, s.financialMonthStartDay) {
@@ -345,6 +354,9 @@ fun TransScreen(vm: AppViewModel, navigate: (Route) -> Unit, modifier: Modifier)
                                 )
                             }
                         }
+                    }
+                    if (tags.isNotEmpty() && (tab == 0 || tab == 1 || tab == 4)) {
+                        TagFilterRow(tags, tagFilter) { tagFilter = it }
                     }
                 }
             }

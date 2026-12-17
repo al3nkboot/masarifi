@@ -807,4 +807,15 @@
     <string name="tags">Tags</string>
     <string name="tag_new_hint">New tag</string>
     <string name="tag_add">Add</string>
+    <string name="tags_sub">Rename or delete tags</string>
+    <string name="tags_empty">No tags yet. Add them while adding or editing a transaction.</string>
+    <string name="tag_name">Tag name</string>
+    <string name="tag_rename">Rename tag</string>
+    <string name="tag_name_exists">A tag with this name already exists</string>
+    <string name="tag_usage">%1$d transactions</string>
+    <string name="tag_delete_title">Delete tag?</string>
+    <string name="tag_delete_text">Delete «%1$s»? Its %2$d tagged transactions stay; only the tag links are removed.</string>
+    <string name="tag_filter">Tag</string>
+    <string name="tag_rename_cd">Rename %1$s</string>
+    <string name="tag_delete_cd">Delete %1$s</string>
 </resources>

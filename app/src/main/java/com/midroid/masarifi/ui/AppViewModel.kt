@@ -30,6 +30,7 @@ import com.midroid.masarifi.data.ShoppingTotals
 import com.midroid.masarifi.data.Trip
 import com.midroid.masarifi.data.Tag
 import com.midroid.masarifi.data.Txn
+import com.midroid.masarifi.data.TxnTag
 import com.midroid.masarifi.data.TxnType
 import com.midroid.masarifi.analysis.SubscriptionInference
 import com.midroid.masarifi.data.backup.BackupCodec
@@ -87,6 +88,17 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
     val categories: StateFlow<List<Category>> = repo.categoryDao.observeAll().stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
     /** User tags shown as choices in the add/edit screen (3.3.0). */
     val tags: StateFlow<List<Tag>> = tagDao.observeAll().stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+    /** Transaction↔tag links, used to filter lists by tag (3.3.0). */
+    val txnTags: StateFlow<List<TxnTag>> = txnTagDao.observeAll().stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+    /** Renames a tag; blank names and names already used by another tag are ignored (the name column is unique). */
+    fun renameTag(tag: Tag, name: String) = viewModelScope.launch(Dispatchers.IO) {
+        val n = name.trim()
+        if (n.isEmpty() || n == tag.name) return@launch
+        if (tagDao.all().any { it.id != tag.id && it.name.equals(n, ignoreCase = true) }) return@launch
+        tagDao.update(tag.copy(name = n))
+    }
+    /** Deletes a tag; its links go through the txn_tags FK cascade, the transactions themselves stay. */
+    fun deleteTag(tag: Tag) = viewModelScope.launch(Dispatchers.IO) { tagDao.delete(tag) }
     val budgets: StateFlow<List<Budget>> = repo.budgetDao.observeAll().stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
     val recurring: StateFlow<List<Recurring>> = repo.recurringDao.observeAll().stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
     val merchantRules: StateFlow<List<MerchantRule>> = repo.merchantRuleDao.observeAll().stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())

@@ -118,6 +118,7 @@ fun MoreScreen(vm: AppViewModel, navigate: (Route) -> Unit, modifier: Modifier, 
         // The app itself.
         SectionTitle(stringResource(R.string.section_app))
         SettingRow(AppIcons.Category, stringResource(R.string.categories), stringResource(R.string.categories_sub), onClick = { navigate(Route.Categories) })
+        SettingRow(AppIcons.Tag, stringResource(R.string.tags), stringResource(R.string.tags_sub), onClick = { navigate(Route.Tags) })
         SettingRow(AppIcons.Shield, stringResource(R.string.warranties), stringResource(R.string.warranties_sub), onClick = { navigate(Route.Warranties) })
         val cur = s.currencyInfo
         SettingRow(AppIcons.Money, stringResource(R.string.currency), "${cur.symbol(s.arabic)} — ${if (s.arabic) cur.nameAr else cur.nameEn}", onClick = { dialog = "currency" })
