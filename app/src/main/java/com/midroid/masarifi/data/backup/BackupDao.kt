@@ -12,7 +12,9 @@ import com.midroid.masarifi.data.Recurring
 import com.midroid.masarifi.data.SmsLog
 import com.midroid.masarifi.data.SmsLink
 import com.midroid.masarifi.data.DupDismissed
+import com.midroid.masarifi.data.Tag
 import com.midroid.masarifi.data.Txn
+import com.midroid.masarifi.data.TxnTag
 
 /** Bulk read/replace of every table, used by full backup & restore. */
 @Dao
@@ -27,6 +29,8 @@ interface BackupDao {
     @Query("SELECT * FROM trips") suspend fun trips(): List<com.midroid.masarifi.data.Trip>
     @Query("SELECT * FROM installment_plans ORDER BY id") suspend fun installmentPlans(): List<com.midroid.masarifi.data.InstallmentPlan>
     @Query("SELECT * FROM jamaiya ORDER BY id") suspend fun jamaiya(): List<com.midroid.masarifi.data.Jamaiya>
+    @Query("SELECT * FROM tags ORDER BY id") suspend fun tags(): List<Tag>
+    @Query("SELECT * FROM txn_tags") suspend fun txnTags(): List<TxnTag>
 
     @Query("SELECT * FROM sms_links") suspend fun smsLinks(): List<SmsLink>
     @Query("SELECT * FROM dup_dismissed") suspend fun dupDismissed(): List<DupDismissed>
@@ -49,6 +53,8 @@ interface BackupDao {
     @Query("DELETE FROM trips") suspend fun clearTrips()
     @Query("DELETE FROM installment_plans") suspend fun clearInstallmentPlans()
     @Query("DELETE FROM jamaiya") suspend fun clearJamaiya()
+    @Query("DELETE FROM txn_tags") suspend fun clearTxnTags()
+    @Query("DELETE FROM tags") suspend fun clearTags()
 
     @Insert(onConflict = OnConflictStrategy.REPLACE) suspend fun insertAccounts(l: List<Account>)
     @Insert(onConflict = OnConflictStrategy.REPLACE) suspend fun insertCategories(l: List<Category>)
@@ -60,4 +66,6 @@ interface BackupDao {
     @Insert(onConflict = OnConflictStrategy.REPLACE) suspend fun insertTrips(l: List<com.midroid.masarifi.data.Trip>)
     @Insert(onConflict = OnConflictStrategy.REPLACE) suspend fun insertInstallmentPlans(l: List<com.midroid.masarifi.data.InstallmentPlan>)
     @Insert(onConflict = OnConflictStrategy.REPLACE) suspend fun insertJamaiya(l: List<com.midroid.masarifi.data.Jamaiya>)
+    @Insert(onConflict = OnConflictStrategy.REPLACE) suspend fun insertTags(l: List<Tag>)
+    @Insert(onConflict = OnConflictStrategy.REPLACE) suspend fun insertTxnTags(l: List<TxnTag>)
 }

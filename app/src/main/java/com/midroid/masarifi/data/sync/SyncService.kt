@@ -18,7 +18,9 @@ import com.midroid.masarifi.data.SettingsStore
 import com.midroid.masarifi.data.SmsLink
 import com.midroid.masarifi.data.SmsLog
 import com.midroid.masarifi.data.SyncTombstone
+import com.midroid.masarifi.data.Tag
 import com.midroid.masarifi.data.Txn
+import com.midroid.masarifi.data.TxnTag
 import com.midroid.masarifi.data.backup.BackupService
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -108,6 +110,7 @@ class SyncService(
         val b = db.backupDao()
         val cats = b.categories(); val accs = b.accounts(); val recs = b.recurring(); val txns = b.transactions()
         val links = b.smsLinks(); val budgets = b.budgets(); val rules = b.merchantRules()
+        val tags = b.tags(); val txnTagLinks = b.txnTags()
         val catU = cats.associate { it.id to it.uuid }
         val catById = cats.associateBy { it.id }
         /** Category name/key carried with a reference so the other phone can re-link it (see [CategoryLinks]). */
@@ -117,6 +120,8 @@ class SyncService(
         val accU = accs.associate { it.id to it.uuid }
         val recU = recs.associate { it.id to it.uuid }
         val txnU = txns.associate { it.id to it.uuid }
+        val tagU = tags.associate { it.id to it.uuid }
+        val txnTagsByTxn = txnTagLinks.groupBy({ it.txnId }, { it.tagId })
         fun acc(id: Long?) = id?.let { accU[it] ?: "missing-account-$it" }
         val out = LinkedHashMap<String, SyncRecord>()
         fun add(r: SyncRecord) { out[r.uuid] = r }
@@ -130,6 +135,9 @@ class SyncService(
                 "cardLast4" to a.cardLast4, "includeInTotal" to a.includeInTotal, "sortOrder" to a.sortOrder,
                 "hidden" to a.hidden, "softDeletedAt" to a.deletedAt))
         }
+        tags.forEach { t ->
+            add(SyncRecord.live(t.uuid, Kind.TAG, t.updatedAt, "name" to t.name, "color" to t.color))
+        }
         recs.forEach { r ->
             add(SyncRecord.live(r.uuid, Kind.RECURRING, r.updatedAt, "type" to r.type, "amount" to r.amount, "account" to acc(r.accountId),
                 "toAccount" to acc(r.toAccountId), "category" to r.categoryId?.let { catU[it] }, "note" to r.note, "frequency" to r.frequency,
@@ -140,7 +148,8 @@ class SyncService(
                 "toAccount" to acc(t.toAccountId), "category" to t.categoryId?.let { catU[it] }, "note" to t.note, "description" to t.description,
                 "dateTime" to t.dateTime, "isAuto" to t.isAuto, "smsHash" to t.smsHash, "merchant" to t.merchant,
                 "recurring" to t.recurringId?.let { recU[it] }, "createdAt" to t.createdAt, "smsLinked" to t.smsLinked,
-                "possibleDupOf" to t.possibleDupOf?.split(',')?.mapNotNull { it.trim().toLongOrNull()?.let { id -> txnU[id] } }?.joinToString(",")?.ifEmpty { null }, "splitGroup" to t.splitGroup, *catInfo(t.categoryId)))
+                "possibleDupOf" to t.possibleDupOf?.split(',')?.mapNotNull { it.trim().toLongOrNull()?.let { id -> txnU[id] } }?.joinToString(",")?.ifEmpty { null }, "splitGroup" to t.splitGroup,
+                "tags" to txnTagsByTxn[t.id].orEmpty().mapNotNull { tagU[it] }.sorted().joinToString(","), *catInfo(t.categoryId)))
         }
         links.forEach { l ->
             add(SyncRecord.live(l.uuid, Kind.SMS_LINK, l.updatedAt, "txn" to (txnU[l.txnId] ?: "missing-txn-${l.txnId}"), "smsHash" to l.smsHash,

@@ -55,9 +55,11 @@ object Kind {
     const val GOAL_CONTRIB = "goalcontrib"
     const val DEBT = "debt"
     const val DEBT_SETTLE = "debtsettle"
+    /** User tags (app 3.3.0); the transaction↔tag links travel with their transaction. */
+    const val TAG = "tag"
 
     /** Order in which live records are applied (referenced entities first). Deletes are applied in reverse. */
-    val APPLY_ORDER = listOf(SETTINGS, CATEGORY, ACCOUNT, RECURRING, TXN, SMS_LINK, BILL, BILL_PAY, GOAL, GOAL_CONTRIB, DEBT, DEBT_SETTLE, BUDGET, MERCHANT)
+    val APPLY_ORDER = listOf(SETTINGS, CATEGORY, ACCOUNT, RECURRING, TAG, TXN, SMS_LINK, BILL, BILL_PAY, GOAL, GOAL_CONTRIB, DEBT, DEBT_SETTLE, BUDGET, MERCHANT)
 }
 
 /** Grow-only set entry: an SMS that was already processed on some device (prevents re-importing it). */

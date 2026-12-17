@@ -17,7 +17,9 @@ import com.midroid.masarifi.data.SmsLink
 import com.midroid.masarifi.data.DupDismissed
 import com.midroid.masarifi.data.InstallmentPlan
 import com.midroid.masarifi.data.Jamaiya
+import com.midroid.masarifi.data.Tag
 import com.midroid.masarifi.data.Txn
+import com.midroid.masarifi.data.TxnTag
 import com.midroid.masarifi.data.newUuid
 import org.json.JSONArray
 import org.json.JSONObject
@@ -58,6 +60,9 @@ data class BackupData(
     /** Installment plans + جمعية circles (optional arrays, app 3.0). Older files have none: restored as empty. */
     val installmentPlans: List<InstallmentPlan> = emptyList(),
     val jamaiya: List<Jamaiya> = emptyList(),
+    /** User tags + transaction↔tag links (optional arrays, app 3.3.0). Older files have none: restored as empty. */
+    val tags: List<Tag> = emptyList(),
+    val txnTags: List<TxnTag> = emptyList(),
 )
 
 class BackupFormatException(val code: String, msg: String) : Exception(msg)
@@ -179,6 +184,12 @@ object BackupCodec {
                 .put("memberCount", j.memberCount).put("userTurn", j.userTurn).put("startYearMonth", j.startYearMonth)
                 .put("paidMonths", j.paidMonths).put("createdAt", j.createdAt)) }
         })
+        if (d.tags.isNotEmpty()) o.put("tags", JSONArray().apply {
+            d.tags.forEach { t -> put(JSONObject().put("id", t.id).put("name", t.name).putOpt("color", t.color).sync(t.uuid, t.updatedAt)) }
+        })
+        if (d.txnTags.isNotEmpty()) o.put("txnTags", JSONArray().apply {
+            d.txnTags.forEach { l -> put(JSONObject().put("txnId", l.txnId).put("tagId", l.tagId)) }
+        })
         return o.toString()
     }
 
@@ -287,6 +298,10 @@ object BackupCodec {
                 Jamaiya(j.getLong("id"), j.getString("name"), j.getLong("monthlyAmount"), j.getInt("memberCount"), j.getInt("userTurn"),
                     j.getInt("startYearMonth"), j.optString("paidMonths"), j.optLong("createdAt"))
             },
+            tags = o.list("tags") { t ->
+                Tag(t.getLong("id"), t.getString("name"), t.optStringOrNull("color"), t.uuid(), t.optLong("updatedAt"))
+            },
+            txnTags = o.list("txnTags") { l -> TxnTag(l.getLong("txnId"), l.getLong("tagId")) },
         ).let { d ->
             // stable ids derived from names can collide (two rows with one name): later rows get a fresh id
             fun <T> uniq(l: List<T>, u: (T) -> String, set: (T, String) -> T): List<T> { val seen = HashSet<String>(); return l.map { if (seen.add(u(it))) it else set(it, newUuid()) } }

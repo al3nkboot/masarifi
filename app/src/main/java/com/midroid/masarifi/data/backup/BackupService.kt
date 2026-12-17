@@ -76,6 +76,7 @@ class BackupService(
             goals = goalDao.allGoals(), goalContributions = goalDao.allContributions(),
             debts = debtDao.allDebts(), debtSettlements = debtDao.allSettlements(),
             trips = dao.trips(), installmentPlans = dao.installmentPlans(), jamaiya = dao.jamaiya(),
+            tags = dao.tags(), txnTags = dao.txnTags(),
         ).let { d ->
             val w = repo.warrantyDao.all()
             d.copy(receipts = receipts?.let { st -> d.transactions.mapNotNull { t -> receiptName(t.uuid).let { n -> st.read(n)?.let { n to it } } }.toMap() })
@@ -95,6 +96,7 @@ class BackupService(
             dao.clearSmsLinks(); dao.clearDupDismissed(); repo.database.smsBalanceDao().clear()
             dao.clearAccounts(); dao.clearCategories(); dao.clearTrips()
             dao.clearInstallmentPlans(); dao.clearJamaiya()
+            dao.clearTxnTags(); dao.clearTags()
             dao.insertAccounts(d.accounts); dao.insertCategories(d.categories)
             dao.insertTrips(d.trips)
             val tripIds = d.trips.map { it.id }.toSet()
@@ -147,6 +149,9 @@ class BackupService(
                     .filter { it.debtId in debtIds }
                     .map { it.copy(txnId = it.txnId?.takeIf { t -> t in txnIds }) }
             )
+            dao.insertTags(d.tags)
+            val tagIds = d.tags.map { it.id }.toSet()
+            dao.insertTxnTags(d.txnTags.filter { it.txnId in txnIds && it.tagId in tagIds })
         }
         if (d.warranties != null) {
             // images first (files), then rows; files no row references are pruned

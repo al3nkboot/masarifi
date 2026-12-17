@@ -9,6 +9,7 @@ import com.midroid.masarifi.data.Category
 import com.midroid.masarifi.data.Recurring
 import com.midroid.masarifi.data.SmsLink
 import com.midroid.masarifi.data.SyncTombstone
+import com.midroid.masarifi.data.Tag
 import com.midroid.masarifi.data.Txn
 
 @Dao
@@ -22,12 +23,14 @@ interface SyncDao {
     @Query("SELECT * FROM categories WHERE uuid = :uuid") suspend fun category(uuid: String): Category?
     @Query("SELECT * FROM recurring WHERE uuid = :uuid") suspend fun recurring(uuid: String): Recurring?
     @Query("SELECT * FROM sms_links WHERE uuid = :uuid") suspend fun smsLink(uuid: String): SmsLink?
+    @Query("SELECT * FROM tags WHERE uuid = :uuid") suspend fun tag(uuid: String): Tag?
 
     @Query("DELETE FROM transactions WHERE uuid = :uuid") suspend fun deleteTxn(uuid: String)
     @Query("DELETE FROM accounts WHERE uuid = :uuid") suspend fun deleteAccount(uuid: String)
     @Query("DELETE FROM categories WHERE uuid = :uuid") suspend fun deleteCategory(uuid: String)
     @Query("DELETE FROM recurring WHERE uuid = :uuid") suspend fun deleteRecurring(uuid: String)
     @Query("DELETE FROM sms_links WHERE uuid = :uuid") suspend fun deleteSmsLink(uuid: String)
+    @Query("DELETE FROM tags WHERE uuid = :uuid") suspend fun deleteTag(uuid: String)
 
     @Query("UPDATE transactions SET categoryId = NULL WHERE categoryId = :id") suspend fun clearTxnCategory(id: Long)
     @Query("UPDATE recurring SET categoryId = NULL WHERE categoryId = :id") suspend fun clearRecurringCategory(id: Long)
@@ -52,7 +55,8 @@ interface SyncDao {
             "UNION ALL SELECT MAX(updatedAt) FROM merchant_rules UNION ALL SELECT MAX(updatedAt) FROM bills " +
             "UNION ALL SELECT MAX(updatedAt) FROM bill_payments UNION ALL SELECT MAX(updatedAt) FROM savings_goals " +
             "UNION ALL SELECT MAX(updatedAt) FROM goal_contributions UNION ALL SELECT MAX(updatedAt) FROM debts " +
-            "UNION ALL SELECT MAX(updatedAt) FROM debt_settlements UNION ALL SELECT MAX(deletedAt) FROM sync_tombstones)",
+            "UNION ALL SELECT MAX(updatedAt) FROM debt_settlements UNION ALL SELECT MAX(updatedAt) FROM tags " +
+            "UNION ALL SELECT MAX(deletedAt) FROM sync_tombstones)",
     )
     suspend fun localMark(): Long?
 
