@@ -68,6 +68,10 @@ class BillsWidget : AppWidgetProvider() {
                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP), PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
             for (id in ids) {
                 val v = RemoteViews(context.packageName, R.layout.widget_bills)
+                // Direction follows the app language (s.arabic), not the phone locale: the texts
+                // above come from LocalizedRes.of(context, s.arabic), so an English phone with an
+                // Arabic app must still lay the widget out right-to-left.
+                v.setInt(R.id.w_root, "setLayoutDirection", if (s.arabic) android.view.View.LAYOUT_DIRECTION_RTL else android.view.View.LAYOUT_DIRECTION_LTR)
                 v.setTextViewText(R.id.w_title, res.getString(R.string.widget_title))
                 v.setTextViewText(R.id.w_total, if (data.empty) res.getString(R.string.bill_empty_short) else data.monthTotal)
                 v.setViewVisibility(R.id.w_safe, if (data.safeLine == null) android.view.View.GONE else android.view.View.VISIBLE)
