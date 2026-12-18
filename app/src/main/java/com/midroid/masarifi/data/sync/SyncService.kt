@@ -265,6 +265,7 @@ class SyncService(
     private suspend fun applyDelete(r: SyncRecord) {
         when (r.kind) {
             Kind.TXN -> dao.deleteTxn(r.uuid)
+            Kind.TAG -> dao.deleteTag(r.uuid)
             Kind.SMS_LINK -> dao.deleteSmsLink(r.uuid)
             Kind.RECURRING -> dao.recurring(r.uuid)?.let { dao.clearTxnRecurring(it.id); dao.deleteRecurring(r.uuid) }
             Kind.ACCOUNT -> dao.account(r.uuid)?.let { a ->
@@ -331,6 +332,25 @@ class SyncService(
                     int("frequency"), r.long("nextDate") ?: 0, r.bool("active") ?: true, r.uuid, r.updatedAt)
                 if (ex != null) dao.updateRecurring(x) else dao.insertRecurring(x)
             }
+            Kind.TAG -> {
+                val name = r.str("name") ?: ""
+                val color = r.str("color")
+                val tagDao = db.tagDao()
+                val ex = dao.tag(r.uuid)
+                if (ex != null) {
+                    tagDao.update(ex.copy(name = name, color = color, updatedAt = r.updatedAt))
+                } else {
+                    val all = tagDao.all()
+                    val sameName = all.firstOrNull { it.name == name }
+                        ?: all.firstOrNull { it.name.equals(name, ignoreCase = true) }
+                    if (sameName != null) {
+                        // Same tag created on both phones with different uuids: keep the local row/links, adopt the remote id.
+                        tagDao.update(sameName.copy(name = name, color = color, uuid = r.uuid, updatedAt = r.updatedAt))
+                    } else {
+                        tagDao.insert(Tag(name = name, color = color, uuid = r.uuid, updatedAt = r.updatedAt))
+                    }
+                }
+            }
             Kind.TXN -> {
                 val acc = accId("account") ?: return false
                 val ex = dao.txn(r.uuid)
@@ -343,6 +363,14 @@ class SyncService(
                     splitGroup = if ("splitGroup" in r.fields) r.str("splitGroup") else ex?.splitGroup,
                 )
                 val id = if (ex != null) { dao.updateTxn(t); ex.id } else dao.insertTxn(t)
+                if ("tags" in r.fields) {
+                    val tagIds = r.str("tags").orEmpty().split(',').mapNotNull { u ->
+                        u.trim().takeIf { it.isNotEmpty() }?.let { dao.tag(it)?.id }
+                    }.distinct()
+                    val links = db.txnTagDao()
+                    links.clearForTxn(id)
+                    tagIds.forEach { links.link(TxnTag(id, it)) }
+                }
                 val dup = r.str("possibleDupOf")
                 if (dup != null || ex?.possibleDupOf != null) pendingDup += id to (dup ?: "")
             }

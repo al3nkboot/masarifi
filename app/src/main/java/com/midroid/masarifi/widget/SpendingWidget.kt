@@ -76,6 +76,10 @@ class SpendingWidget : AppWidgetProvider() {
             )
             for (id in ids) {
                 val v = RemoteViews(context.packageName, R.layout.widget_spending)
+                // Direction follows the app language (s.arabic), not the phone locale: the texts
+                // above come from LocalizedRes.of(context, s.arabic), so an English phone with an
+                // Arabic app must still lay the widget out right-to-left.
+                v.setInt(R.id.sp_root, "setLayoutDirection", if (s.arabic) android.view.View.LAYOUT_DIRECTION_RTL else android.view.View.LAYOUT_DIRECTION_LTR)
                 v.setTextViewText(R.id.sp_title, res.getString(R.string.spending_widget_title))
                 v.setTextViewText(R.id.sp_month_label, res.getString(R.string.spending_widget_month))
                 v.setTextViewText(R.id.sp_month, fmt(totals.monthExpense))

@@ -60,6 +60,27 @@ object SyncMerge {
         // 4b. categories: one identity per (type, key / name) across devices; references re-linked (see [CategoryLinks])
         val catStats = CategoryLinks.apply(out) + CategoryLinks.applyAccounts(out)
 
+        // 4c. tags: same name on two devices is one tag (canonical: smallest uuid); re-link transaction tag lists
+        val tagAlias = HashMap<String, String>()
+        out.values.filter { it.kind == Kind.TAG && !it.deleted }
+            .groupBy { it.str("name")?.trim()?.lowercase().orEmpty() }
+            .forEach { (name, group) ->
+                if (name.isEmpty() || group.size < 2) return@forEach
+                val canon = group.minBy { it.uuid }
+                group.filter { it !== canon }.forEach { tagAlias[it.uuid] = canon.uuid; out[it.uuid] = it.tombstone(it.updatedAt) }
+            }
+        if (tagAlias.isNotEmpty()) {
+            for (r in out.values.toList()) {
+                if (r.kind != Kind.TXN || r.deleted) continue
+                val raw = r.str("tags") ?: continue
+                val mapped = raw.split(',').mapNotNull { u ->
+                    val id = u.trim().takeIf { it.isNotEmpty() } ?: return@mapNotNull null
+                    tagAlias[id] ?: id
+                }.distinct().sorted().joinToString(",")
+                if (mapped != raw) out[r.uuid] = r.copy(updatedAt = r.updatedAt + 1, fields = r.fields + ("tags" to mapped))
+            }
+        }
+
         // 5. unique SMS hashes / import fingerprints: keep the best copy (see [dupRank]), the other becomes a tombstone
         var dropped = 0
         for (kind in listOf(Kind.TXN, Kind.SMS_LINK)) {

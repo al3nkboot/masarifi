@@ -8,7 +8,9 @@ import com.midroid.masarifi.data.AppDatabase
 import com.midroid.masarifi.data.AppSettings
 import com.midroid.masarifi.data.Repository
 import com.midroid.masarifi.data.SettingsStore
+import com.midroid.masarifi.data.Tag
 import com.midroid.masarifi.data.Txn
+import com.midroid.masarifi.data.TxnTag
 import com.midroid.masarifi.data.TxnType
 import kotlinx.coroutines.runBlocking
 import org.junit.After
@@ -162,6 +164,19 @@ class DupRepositoryTest {
         assertTrue(repo.txnDao.all().isEmpty())
         assertEquals(3, repo.restoreTxns(deleted))
         assertEquals(before, repo.txnDao.all())
+    }
+
+    @Test fun bulkDeleteAndRestoreKeepsTagLinks() = runBlocking {
+        val t = manual(1_000, at(1, 10))
+        val work = db.tagDao().insert(Tag(name = "Work"))
+        val gone = db.tagDao().insert(Tag(name = "Gone"))
+        db.txnTagDao().link(TxnTag(t.id, work))
+        db.txnTagDao().link(TxnTag(t.id, gone))
+        val deleted = repo.deleteTxns(listOf(t.id))
+        assertTrue(db.txnTagDao().all().isEmpty())
+        db.tagDao().delete(db.tagDao().get(gone)!!)
+        assertEquals(1, repo.restoreTxns(deleted))
+        assertEquals(listOf(work), db.txnTagDao().tagIdsForTxn(t.id))
     }
 
     @Test fun mergeIntoExistingSmsEntry() = runBlocking {

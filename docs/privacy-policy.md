@@ -1,6 +1,6 @@
 # سياسة الخصوصية — مصاريفي
 
-**آخر تحديث:** 12 ديسمبر 2026 · **التطبيق:** `com.midroid.masarifi` · **الإصدار:** 3.2.0
+**آخر تحديث:** 12 ديسمبر 2026 · **التطبيق:** `com.midroid.masarifi` · **الإصدار:** 3.3.0
 
 ## باختصار
 - كل بياناتك (المعاملات، الحسابات، الفئات، الميزانيات، الفواتير، الإعدادات) **محفوظة على جهازك فقط**.
@@ -51,7 +51,7 @@
 
 # Privacy Policy — Masarifi («مصاريفي»)
 
-**Last updated:** 12 December 2026 · **App:** `com.midroid.masarifi` · **Version:** 3.2.0
+**Last updated:** 12 December 2026 · **App:** `com.midroid.masarifi` · **Version:** 3.3.0
 
 ## Summary
 - All your data (transactions, accounts, categories, budgets, bills, settings) is **stored only on your device**.

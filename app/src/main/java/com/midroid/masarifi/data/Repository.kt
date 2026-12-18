@@ -27,6 +27,7 @@ import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.ZoneId
 import java.time.temporal.ChronoUnit
+import java.util.concurrent.ConcurrentHashMap
 
 class Repository(
     private val db: AppDatabase,
@@ -58,6 +59,8 @@ class Repository(
     private val smsMutex = Mutex()
     private val initMutex = Mutex()
     private val zone: ZoneId get() = ZoneId.systemDefault()
+    /** Tag links captured before a delete so undo can restore them (txn_tags rows cascade on delete). */
+    private val deletedTxnTags = ConcurrentHashMap<Long, List<Long>>()
 
     /** Runs [block] inside one Room/SQLite transaction (all-or-nothing). */
     suspend fun <R> inTransaction(block: suspend () -> R): R = db.withTransaction(block)
@@ -241,7 +244,9 @@ class Repository(
     }
 
     suspend fun deleteTxn(txn: Txn) {
+        val tagIds = db.txnTagDao().tagIdsForTxn(txn.id)
         txnDao.delete(txn)
+        if (tagIds.isNotEmpty()) deletedTxnTags[txn.id] = tagIds
         if (txn.type == TxnType.EXPENSE) onExpensesChanged()
     }
 
@@ -251,18 +256,32 @@ class Repository(
     suspend fun deleteTxns(ids: Collection<Long>): List<Txn> {
         if (ids.isEmpty()) return emptyList()
         val list = ids.toList()
+        val captured = HashMap<Long, List<Long>>()
         val deleted = inTransaction {
             val rows = list.chunked(500).flatMap { txnDao.byIds(it) }
+            rows.forEach { row ->
+                val tagIds = db.txnTagDao().tagIdsForTxn(row.id)
+                if (tagIds.isNotEmpty()) captured[row.id] = tagIds
+            }
             list.chunked(500).forEach { txnDao.deleteByIds(it) }
             rows
         }
+        deletedTxnTags.putAll(captured)
         if (deleted.any { it.type == TxnType.EXPENSE }) onExpensesChanged()
         return deleted
     }
 
     /** Restores previously deleted rows exactly (same ids, SMS hashes and import fingerprints). Returns restored count. */
     suspend fun restoreTxns(rows: List<Txn>): Int {
-        val n = inTransaction { rows.chunked(500).sumOf { c -> txnDao.restore(c).count { it != -1L } } }
+        val n = inTransaction {
+            val restored = rows.chunked(500).sumOf { c -> txnDao.restore(c).count { it != -1L } }
+            val existingTags = db.tagDao().all().map { it.id }.toSet()
+            for (row in rows) {
+                val tagIds = deletedTxnTags.remove(row.id) ?: continue
+                tagIds.filter { it in existingTags }.forEach { db.txnTagDao().link(TxnTag(row.id, it)) }
+            }
+            restored
+        }
         if (rows.any { it.type == TxnType.EXPENSE }) onExpensesChanged()
         return n
     }
