@@ -324,3 +324,15 @@ To add a bank in code: add one `BankProfile` entry (sender IDs, `SmsRule` regexe
 - **Support development:** [**PayPal (@Midroid5G)**](https://paypal.me/Midroid5G) · [**@midroid5G on X**](https://x.com/midroid5G)
 
 Technical docs: [docs/README.en.md](docs/README.en.md). © All rights reserved. No open-source license has been granted.
+
+<div dir="rtl">
+
+## المساهمة والمجتمع
+
+البلاغات والاقتراحات مرحب بها في [قضايا المستودع](https://github.com/al3nkboot/masarifi/issues)، وانظر [دليل المساهمة](CONTRIBUTING.md) و[مدونة السلوك](CODE_OF_CONDUCT.md).
+
+</div>
+
+## Contributing & community
+
+Bug reports and suggestions are welcome in the [issue tracker](https://github.com/al3nkboot/masarifi/issues); see [CONTRIBUTING.md](CONTRIBUTING.md) and [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md).
