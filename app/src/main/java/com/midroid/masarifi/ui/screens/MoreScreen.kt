@@ -69,6 +69,8 @@ fun MoreScreen(vm: AppViewModel, navigate: (Route) -> Unit, modifier: Modifier, 
     val exportedFmt = stringResource(R.string.exported_n)
     val importedFmt = stringResource(R.string.imported_n)
     val failed = stringResource(R.string.operation_failed)
+    val bankImportedFmt = stringResource(R.string.bank_imported_n)
+    val bankImportFailed = stringResource(R.string.bank_import_failed)
     val bottomInset = maxOf(Spacing.fabClearance, floatingNavContentBottomPadding())
 
     val exportLauncher = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("text/csv")) { uri ->
@@ -76,6 +78,11 @@ fun MoreScreen(vm: AppViewModel, navigate: (Route) -> Unit, modifier: Modifier, 
     }
     val importLauncher = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri != null) vm.importCsv(uri) { n -> if (n < 0) failed else String.format(java.util.Locale.US, importedFmt, n) }
+    }
+    val bankImportLauncher = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri != null) vm.importBankCsv(uri) { r ->
+            if (r == null) bankImportFailed else String.format(java.util.Locale.US, bankImportedFmt, r.imported, r.skipped)
+        }
     }
 
     val mmLauncher = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
@@ -157,6 +164,7 @@ fun MoreScreen(vm: AppViewModel, navigate: (Route) -> Unit, modifier: Modifier, 
         SettingRow(AppIcons.Upload, stringResource(R.string.set_backup_restore), stringResource(R.string.set_backup_restore_sub), onClick = { navigate(Route.Backup) })
         SettingRow(Icons.Filled.Refresh, stringResource(R.string.set_sync), stringResource(R.string.device_sync_sub), onClick = { navigate(Route.Sync) })
         SettingRow(AppIcons.Book, stringResource(R.string.set_import_export), stringResource(R.string.set_import_export_sub), onClick = { navigate(Route.ImportExport) })
+        SettingRow(AppIcons.Upload, stringResource(R.string.bank_import_title), stringResource(R.string.bank_import_sub), onClick = { bankImportLauncher.launch(arrayOf("text/csv", "text/plain")) })
         RelinkRow(vm, onlyWhenNeeded = true)
 
         SectionTitle(stringResource(R.string.about))

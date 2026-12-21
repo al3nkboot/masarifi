@@ -9,6 +9,8 @@ import androidx.lifecycle.viewModelScope
 import com.midroid.masarifi.app
 import com.midroid.masarifi.data.Account
 import com.midroid.masarifi.data.AppSettings
+import com.midroid.masarifi.data.BankCsvImport
+import com.midroid.masarifi.data.BankImportResult
 import com.midroid.masarifi.data.Budget
 import com.midroid.masarifi.data.Category
 import com.midroid.masarifi.data.CsvBackup
@@ -946,6 +948,15 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
             }.getOrDefault(-1)
         }
         message(done(n))
+    }
+
+    fun importBankCsv(uri: Uri, done: (BankImportResult?) -> String) = viewModelScope.launch {
+        val result = withContext(Dispatchers.IO) {
+            runCatching {
+                getApplication<Application>().contentResolver.openInputStream(uri)?.use { BankCsvImport.import(repo, it) }
+            }.getOrNull()
+        }
+        message(done(result))
     }
 
     private companion object { const val CARD_BANNER_FLAG = "card_banner_v5_dismissed" }
