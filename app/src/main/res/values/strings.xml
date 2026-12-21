@@ -484,6 +484,9 @@
     <string name="bill_remind_days">Remind days before</string>
     <string name="bill_notes">Notes</string>
     <string name="bill_active">Active</string>
+    <string name="bill_frozen">Freeze</string>
+    <string name="bill_frozen_badge">Frozen</string>
+    <string name="bill_resume">Resume</string>
     <string name="bill_history_title">Payment history</string>
     <string name="bill_confirm_delete">Delete this bill and its payment history? Expenses already recorded stay in your transactions.</string>
     <string name="bill_pay_title">Pay «%1$s»</string>

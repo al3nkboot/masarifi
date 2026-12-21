@@ -484,6 +484,9 @@
     <string name="bill_remind_days">التذكير قبل (أيام)</string>
     <string name="bill_notes">ملاحظات</string>
     <string name="bill_active">نشطة</string>
+    <string name="bill_frozen">تجميد</string>
+    <string name="bill_frozen_badge">مجمّد</string>
+    <string name="bill_resume">استئناف</string>
     <string name="bill_history_title">سجل المدفوعات</string>
     <string name="bill_confirm_delete">حذف هذه الفاتورة وسجل مدفوعاتها؟ المصاريف المسجلة تبقى في معاملاتك.</string>
     <string name="bill_pay_title">دفع «%1$s»</string>

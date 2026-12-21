@@ -469,6 +469,7 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
     fun reorderCategories(orderedIds: List<Long>) = viewModelScope.launch(Dispatchers.IO) { repo.reorderCategories(orderedIds) }
     fun setBudget(categoryId: Long, amount: Long) = viewModelScope.launch(Dispatchers.IO) { repo.setBudget(categoryId, amount) }
     fun setRecurringActive(r: Recurring, active: Boolean) = viewModelScope.launch(Dispatchers.IO) { repo.recurringDao.update(r.copy(active = active)) }
+    fun setRecurringFrozen(id: Long, frozen: Boolean) = viewModelScope.launch(Dispatchers.IO) { repo.setRecurringFrozen(id, frozen) }
     fun deleteRecurring(r: Recurring) = viewModelScope.launch(Dispatchers.IO) { repo.recurringDao.delete(r.id) }
     fun deleteMerchantRule(r: MerchantRule) = viewModelScope.launch(Dispatchers.IO) { repo.merchantRuleDao.delete(r.merchantKey) }
 

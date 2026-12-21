@@ -358,6 +358,11 @@ class Repository(
         return next.atZone(zone).toInstant().toEpochMilli()
     }
 
+    /** Freezes (pauses) or resumes one repeating rule; nextDate is kept so a resumed rule continues from where it stopped. */
+    suspend fun setRecurringFrozen(id: Long, frozen: Boolean) {
+        recurringDao.get(id)?.let { recurringDao.update(it.copy(frozen = frozen)) }
+    }
+
     /** Creates all due occurrences of repeating transactions (catches up if the app was not opened). */
     suspend fun processRecurring(now: Long = System.currentTimeMillis()): Int = initMutex.withLock {
         var created = 0
