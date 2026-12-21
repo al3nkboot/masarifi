@@ -27,7 +27,7 @@ import java.io.File
 @Config(sdk = [35])
 class MigrationTest {
     /** Current schema version: every chain must end on it (was hard-coded 8 and went stale with 2.6.1's v9). */
-    private val LATEST = 16
+    private val LATEST = 17
     private val schemaDir = File("schemas/com.midroid.masarifi.data.AppDatabase")
 
     private fun createV1(file: File) = createFrom(file, 1)
@@ -272,7 +272,7 @@ class MigrationTest {
         val v6Tables = JSONObject(File(schemaDir, "6.json").readText()).getJSONObject("database").getJSONArray("entities").let { a -> (0 until a.length()).map { a.getJSONObject(it).getString("tableName") } }
         fun dump(d: android.database.sqlite.SQLiteDatabase): Map<String, List<String>> = v6Tables.associateWith { t ->
             d.rawQuery("SELECT * FROM `$t` ORDER BY rowid", null).use { c ->
-                buildList { while (c.moveToNext()) add((0 until c.columnCount).filter { c.getColumnName(it) !in setOf("parentId", "hidden", "deletedAt", "splitGroup", "tripId", "statementDay", "dueDay") /* added later by v9 / v10 / v12 / v14 / v15 */ }.joinToString("|") { c.getColumnName(it) + "=" + c.getString(it) }) }
+                buildList { while (c.moveToNext()) add((0 until c.columnCount).filter { c.getColumnName(it) !in setOf("parentId", "hidden", "deletedAt", "splitGroup", "tripId", "statementDay", "dueDay", "frozen") /* added later by v9 / v10 / v12 / v14 / v15 / v17 */ }.joinToString("|") { c.getColumnName(it) + "=" + c.getString(it) }) }
             }
         }
         val before = SQLiteDatabase.openDatabase(file.path, null, SQLiteDatabase.OPEN_READWRITE).use { d ->
@@ -325,7 +325,7 @@ class MigrationTest {
         val v7Tables = JSONObject(File(schemaDir, "7.json").readText()).getJSONObject("database").getJSONArray("entities").let { a -> (0 until a.length()).map { a.getJSONObject(it).getString("tableName") } }
         fun dump(d: SQLiteDatabase): Map<String, List<String>> = v7Tables.associateWith { t ->
             d.rawQuery("SELECT * FROM `$t` ORDER BY rowid", null).use { c ->
-                buildList { while (c.moveToNext()) add((0 until c.columnCount).filter { c.getColumnName(it) !in setOf("parentId", "hidden", "deletedAt", "splitGroup", "tripId", "statementDay", "dueDay") /* added later by v9 / v10 / v12 / v14 / v15 */ }.joinToString("|") { c.getColumnName(it) + "=" + c.getString(it) }) }
+                buildList { while (c.moveToNext()) add((0 until c.columnCount).filter { c.getColumnName(it) !in setOf("parentId", "hidden", "deletedAt", "splitGroup", "tripId", "statementDay", "dueDay", "frozen") /* added later by v9 / v10 / v12 / v14 / v15 / v17 */ }.joinToString("|") { c.getColumnName(it) + "=" + c.getString(it) }) }
             }
         }
         val before = SQLiteDatabase.openDatabase(file.path, null, SQLiteDatabase.OPEN_READWRITE).use { d ->
@@ -590,6 +590,28 @@ class MigrationTest {
             db.tagDao().delete(db.tagDao().get(tagId)!!)
             assertTrue(db.txnTagDao().all().isEmpty())
             assertNotNull(db.txnDao().get(txnId))
+        } finally {
+            db.close()
+        }
+    }
+
+    /** 3.3.0 (v16) → v17: additive frozen flag on repeating rules; existing rows stay and default to not frozen. */
+    @Test fun migrate16To17AddsFrozenAndKeepsRows() = runBlocking {
+        val ctx = ApplicationProvider.getApplicationContext<Context>()
+        val name = "migration-test-v16.db"
+        val file = ctx.getDatabasePath(name).apply { parentFile?.mkdirs(); delete() }
+        createFrom(file, 16)
+        val db = Room.databaseBuilder(ctx, AppDatabase::class.java, name).configure().allowMainThreadQueries().build()
+        try {
+            assertEquals(LATEST, db.openHelper.readableDatabase.version)
+            assertEquals(3, db.txnDao().all().size)
+            val rule = db.recurringDao().get(1)!!
+            assertEquals(850_000L, rule.amount)
+            assertFalse(rule.frozen)
+            db.recurringDao().update(rule.copy(frozen = true))
+            assertTrue(db.recurringDao().get(1)!!.frozen)
+            db.recurringDao().update(rule.copy(frozen = false))
+            assertFalse(db.recurringDao().get(1)!!.frozen)
         } finally {
             db.close()
         }
