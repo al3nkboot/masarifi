@@ -505,10 +505,16 @@
     <string name="widget_month_total">This month: %1$s</string>
     <string name="widget_safe_to_spend">Spend today: %1$s</string>
     <string name="spending_widget_title">My spending</string>
-    <string name="spending_widget_desc">Expenses of the current financial month and today</string>
+    <string name="spending_widget_desc">Expenses of the selected month and today</string>
     <string name="spending_widget_month">This financial month</string>
     <string name="spending_widget_today">Today: %1$s</string>
     <string name="spending_widget_count">Expense transactions: %1$d</string>
+    <string name="widget_period_this">This month</string>
+    <string name="widget_period_last">Last month</string>
+    <string name="widget_config_title">Widget settings</string>
+    <string name="widget_config_account">Account</string>
+    <string name="widget_config_all_accounts">All accounts</string>
+    <string name="widget_config_period">Period</string>
     <string name="bill_budget_card">Upcoming bills this month</string>
     <string name="bill_budget_line">%1$s in %2$s bills still to pay</string>
     <string name="bill_budget_projected">Spent + bills: %1$s</string>

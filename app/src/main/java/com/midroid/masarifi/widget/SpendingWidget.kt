@@ -55,6 +55,11 @@ class SpendingWidget : AppWidgetProvider() {
         }
     }
 
+    override fun onDeleted(context: Context, appWidgetIds: IntArray) {
+        super.onDeleted(context, appWidgetIds)
+        appWidgetIds.forEach { WidgetPrefs.clear(context, it) }
+    }
+
     companion object {
         suspend fun update(context: Context, manager: AppWidgetManager, ids: IntArray) {
             if (ids.isEmpty()) return
@@ -62,11 +67,7 @@ class SpendingWidget : AppWidgetProvider() {
             val s = app.settings.current
             val res = LocalizedRes.of(context, s.arabic)
             val today = LocalDate.now()
-            val period = FinancialMonth.periodOf(today, s.financialMonthStartDay)
             val zone = ZoneId.systemDefault()
-            val from = period.start.atStartOfDay(zone).toInstant().toEpochMilli()
-            val to = period.endExclusive.atStartOfDay(zone).toInstant().toEpochMilli()
-            val totals = SpendingWidgetModel.totals(app.repository.txnDao.between(from, to), period, today, zone)
             val fmt = { v: Long -> Money.format(v, s.currencyInfo, s.arabic) }
             val open = PendingIntent.getActivity(
                 context, 8,
@@ -75,13 +76,31 @@ class SpendingWidget : AppWidgetProvider() {
                 PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
             )
             for (id in ids) {
+                // Each placed widget has its own account / period choice; defaults are all accounts + financial month.
+                val config = WidgetPrefs.load(context, id)
+                val period = WidgetPrefs.periodFor(today, s.financialMonthStartDay, config.period)
+                val from = period.start.atStartOfDay(zone).toInstant().toEpochMilli()
+                val to = period.endExclusive.atStartOfDay(zone).toInstant().toEpochMilli()
+                val txns = app.repository.txnDao.between(from, to).let { list ->
+                    if (config.accountId == ALL_ACCOUNTS) list else list.filter { it.accountId == config.accountId }
+                }
+                val totals = SpendingWidgetModel.totals(txns, period, today, zone)
                 val v = RemoteViews(context.packageName, R.layout.widget_spending)
                 // Direction follows the app language (s.arabic), not the phone locale: the texts
                 // above come from LocalizedRes.of(context, s.arabic), so an English phone with an
                 // Arabic app must still lay the widget out right-to-left.
                 v.setInt(R.id.sp_root, "setLayoutDirection", if (s.arabic) android.view.View.LAYOUT_DIRECTION_RTL else android.view.View.LAYOUT_DIRECTION_LTR)
                 v.setTextViewText(R.id.sp_title, res.getString(R.string.spending_widget_title))
-                v.setTextViewText(R.id.sp_month_label, res.getString(R.string.spending_widget_month))
+                v.setTextViewText(
+                    R.id.sp_month_label,
+                    res.getString(
+                        when (config.period) {
+                            WidgetPeriod.FINANCIAL_MONTH -> R.string.spending_widget_month
+                            WidgetPeriod.THIS_MONTH -> R.string.widget_period_this
+                            WidgetPeriod.LAST_MONTH -> R.string.widget_period_last
+                        },
+                    ),
+                )
                 v.setTextViewText(R.id.sp_month, fmt(totals.monthExpense))
                 v.setTextViewText(R.id.sp_today, res.getString(R.string.spending_widget_today, fmt(totals.todayExpense)))
                 v.setTextViewText(R.id.sp_count, res.getString(R.string.spending_widget_count, totals.monthCount))

@@ -505,10 +505,16 @@
     <string name="widget_month_total">هذا الشهر: %1$s</string>
     <string name="widget_safe_to_spend">تقدر تصرف اليوم: %1$s</string>
     <string name="spending_widget_title">مصروفاتي</string>
-    <string name="spending_widget_desc">مصروفات الشهر المالي الحالي واليوم</string>
+    <string name="spending_widget_desc">مصروفات الشهر المختار واليوم</string>
     <string name="spending_widget_month">هذا الشهر المالي</string>
     <string name="spending_widget_today">اليوم: %1$s</string>
     <string name="spending_widget_count">عدد عمليات المصروفات: %1$d</string>
+    <string name="widget_period_this">هذا الشهر</string>
+    <string name="widget_period_last">الشهر الماضي</string>
+    <string name="widget_config_title">إعدادات الأداة</string>
+    <string name="widget_config_account">الحساب</string>
+    <string name="widget_config_all_accounts">كل الحسابات</string>
+    <string name="widget_config_period">الفترة</string>
     <string name="bill_budget_card">فواتير قادمة هذا الشهر</string>
     <string name="bill_budget_line">%1$s في %2$s فواتير متبقية للدفع</string>
     <string name="bill_budget_projected">المصروف + الفواتير: %1$s</string>
