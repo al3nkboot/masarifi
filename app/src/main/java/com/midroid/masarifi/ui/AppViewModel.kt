@@ -851,21 +851,21 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
             advance = ::advance,
         )
 
-    fun scanInbox(doneText: (SmsImporter.ScanResult) -> String) {
+    fun scanInbox(sinceMillis: Long? = null, doneText: (SmsImporter.ScanResult) -> String) {
         if (scanning.value) return
         scanning.value = true
         viewModelScope.launch {
-            val r = withContext(Dispatchers.IO) { runCatching { SmsImporter.scanInbox(getApplication()) }.getOrDefault(SmsImporter.ScanResult(0, 0)) }
+            val r = withContext(Dispatchers.IO) { runCatching { SmsImporter.scanInbox(getApplication(), sinceMillis = sinceMillis) }.getOrDefault(SmsImporter.ScanResult(0, 0)) }
             scanning.value = false
             message(doneText(r))
         }
     }
 
-    fun rescanInbox(doneText: (SmsImporter.ScanResult) -> String) {
+    fun rescanInbox(sinceMillis: Long? = null, doneText: (SmsImporter.ScanResult) -> String) {
         if (scanning.value) return
         scanning.value = true
         viewModelScope.launch {
-            val r = withContext(Dispatchers.IO) { runCatching { SmsImporter.rescanInbox(getApplication()) }.getOrDefault(SmsImporter.ScanResult(0, 0)) }
+            val r = withContext(Dispatchers.IO) { runCatching { SmsImporter.rescanInbox(getApplication(), sinceMillis = sinceMillis) }.getOrDefault(SmsImporter.ScanResult(0, 0)) }
             scanning.value = false
             message(doneText(r))
         }

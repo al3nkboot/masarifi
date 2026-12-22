@@ -267,7 +267,7 @@
     <string name="repeating_sub">Salary, rent, subscriptions…</string>
     <string name="rescan_result">Checked %1$s messages from bank senders: %2$s new, %3$s linked to existing entries</string>
     <string name="rescan_sms">Re-scan messages</string>
-    <string name="rescan_sms_sub">Imports messages from known bank/wallet senders in the last 90 days that were missed before (e.g. new formats). Already-recorded messages and transactions are skipped and manual entries are linked, so nothing is doubled.</string>
+    <string name="rescan_sms_sub">Imports messages from known bank/wallet senders since the chosen start date (last 90 days by default) that were missed before (e.g. new formats). Already-recorded messages and transactions are skipped and manual entries are linked, so nothing is doubled.</string>
     <string name="restore_any">Restore</string>
     <string name="restore_any_sub">Pick a file: an app backup (.json) replaces all data; an app CSV export is merged (duplicates skipped); a Money Manager file opens its import.</string>
     <string name="restore_confirm">Replace &amp; restore</string>
@@ -283,7 +283,10 @@
     <string name="save">Save</string>
     <string name="settings_saved">Saved</string>
     <string name="scan_inbox">Scan inbox</string>
-    <string name="scan_inbox_sub">One-time import of bank messages from the last 90 days. Already-imported messages are skipped.</string>
+    <string name="scan_inbox_sub">One-time import of bank messages from the chosen start date (last 90 days by default). Already-imported messages are skipped.</string>
+    <string name="import_since">Import from</string>
+    <string name="import_since_default">Import from: last 90 days</string>
+    <string name="import_since_clear">Reset</string>
     <string name="scan_result">Scanned %1$d messages, imported %2$d transactions</string>
     <string name="search">Search</string>
     <string name="search_hint">Note, merchant, category, amount…</string>

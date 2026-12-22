@@ -267,7 +267,7 @@
     <string name="repeating_sub">الراتب، الإيجار، الاشتراكات…</string>
     <string name="rescan_result">تم فحص %1$s رسالة من البنوك: %2$s جديدة، و%3$s رُبطت بقيود موجودة</string>
     <string name="rescan_sms">إعادة فحص الرسائل</string>
-    <string name="rescan_sms_sub">يستورد رسائل البنوك والمحافظ المعروفة من آخر 90 يوماً التي فاتت سابقاً (مثل الصيغ الجديدة). يتم تخطي الرسائل والمعاملات المسجلة مسبقاً وربط القيود اليدوية، فلا يتكرر شيء.</string>
+    <string name="rescan_sms_sub">يستورد رسائل البنوك والمحافظ المعروفة من تاريخ البدء المختار (آخر 90 يوماً افتراضياً) التي فاتت سابقاً (مثل الصيغ الجديدة). يتم تخطي الرسائل والمعاملات المسجلة مسبقاً وربط القيود اليدوية، فلا يتكرر شيء.</string>
     <string name="restore_any">استعادة</string>
     <string name="restore_any_sub">اختر ملفاً: نسخة التطبيق (.json) تستبدل كل البيانات، وملف CSV من التطبيق يُدمج مع تخطي المكرر، وملف Money Manager يفتح الاستيراد.</string>
     <string name="restore_confirm">استبدال واستعادة</string>
@@ -283,7 +283,10 @@
     <string name="save">حفظ</string>
     <string name="settings_saved">تم الحفظ</string>
     <string name="scan_inbox">فحص الرسائل</string>
-    <string name="scan_inbox_sub">استيراد لمرة واحدة لرسائل البنوك خلال آخر 90 يوماً. يتم تخطي الرسائل المستوردة سابقاً.</string>
+    <string name="scan_inbox_sub">استيراد لمرة واحدة لرسائل البنوك من تاريخ البدء المختار (آخر 90 يوماً افتراضياً). يتم تخطي الرسائل المستوردة سابقاً.</string>
+    <string name="import_since">الاستيراد من</string>
+    <string name="import_since_default">الاستيراد من: آخر 90 يوماً</string>
+    <string name="import_since_clear">إعادة تعيين</string>
     <string name="scan_result">تم فحص %1$d رسالة واستيراد %2$d معاملة</string>
     <string name="search">بحث</string>
     <string name="search_hint">ملاحظة، تاجر، فئة، مبلغ…</string>
