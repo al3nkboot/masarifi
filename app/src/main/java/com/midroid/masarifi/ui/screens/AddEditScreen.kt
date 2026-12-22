@@ -271,7 +271,12 @@ fun AddEditScreen(vm: AppViewModel, route: Route.Edit, onBack: () -> Unit, onEdi
             }
         },
     ) { padding ->
-        Column(Modifier.padding(padding).fillMaxSize().imePadding().verticalScroll(rememberScrollState())) {
+        // No imePadding here: the bottom bar already carries it, and Scaffold's padding
+        // includes that bar's full height. Padding the content for the IME a second time
+        // collapsed the form to a blank strip above the keyboard (note field invisible
+        // while typing). The scrollable column now fills the space above Save, and
+        // focus bring-into-view scrolls the edited field into it.
+        Column(Modifier.padding(padding).fillMaxSize().verticalScroll(rememberScrollState())) {
             androidx.compose.material3.SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp)) {
                 val opts = listOf(TxnType.EXPENSE to R.string.expense, TxnType.INCOME to R.string.income, TxnType.TRANSFER to R.string.transfer)
                 opts.forEachIndexed { i, (t, label) ->
