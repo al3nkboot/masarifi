@@ -50,6 +50,11 @@ class BillsWidget : AppWidgetProvider() {
         }
     }
 
+    override fun onDeleted(context: Context, appWidgetIds: IntArray) {
+        super.onDeleted(context, appWidgetIds)
+        appWidgetIds.forEach { WidgetPrefs.clear(context, it) }
+    }
+
     companion object {
         private val ROW_NAME = intArrayOf(R.id.w_name1, R.id.w_name2, R.id.w_name3)
         private val ROW_WHEN = intArrayOf(R.id.w_when1, R.id.w_when2, R.id.w_when3)
@@ -63,10 +68,15 @@ class BillsWidget : AppWidgetProvider() {
             val res = LocalizedRes.of(context, s.arabic)
             val today = LocalDate.now()
             val plan = if (s.paydayDay > 0) runCatching { app.repository.safeToSpendPlan(today) }.getOrNull() else null
-            val data = BillsWidgetModel.build(res, app.repository.billDao.all(), today, plan?.takeIf { it.enabled }?.daily) { Money.format(it, s.currencyInfo, s.arabic) }
+            val allBills = app.repository.billDao.all()
+            val fmt = { v: Long -> Money.format(v, s.currencyInfo, s.arabic) }
             val open = PendingIntent.getActivity(context, 7, Intent(context, MainActivity::class.java).putExtra(MainActivity.EXTRA_OPEN_BILLS, true)
                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP), PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
             for (id in ids) {
+                // Each placed widget has its own account choice; the default is all accounts.
+                val config = WidgetPrefs.load(context, id)
+                val bills = if (config.accountId == ALL_ACCOUNTS) allBills else allBills.filter { it.accountId == config.accountId }
+                val data = BillsWidgetModel.build(res, bills, today, plan?.takeIf { it.enabled }?.daily, fmt)
                 val v = RemoteViews(context.packageName, R.layout.widget_bills)
                 // Direction follows the app language (s.arabic), not the phone locale: the texts
                 // above come from LocalizedRes.of(context, s.arabic), so an English phone with an

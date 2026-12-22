@@ -141,7 +141,7 @@ class SyncService(
         recs.forEach { r ->
             add(SyncRecord.live(r.uuid, Kind.RECURRING, r.updatedAt, "type" to r.type, "amount" to r.amount, "account" to acc(r.accountId),
                 "toAccount" to acc(r.toAccountId), "category" to r.categoryId?.let { catU[it] }, "note" to r.note, "frequency" to r.frequency,
-                "nextDate" to r.nextDate, "active" to r.active, *catInfo(r.categoryId)))
+                "nextDate" to r.nextDate, "active" to r.active, "frozen" to r.frozen, *catInfo(r.categoryId)))
         }
         txns.forEach { t ->
             add(SyncRecord.live(t.uuid, Kind.TXN, t.updatedAt, "type" to t.type, "amount" to t.amount, "account" to acc(t.accountId),
@@ -329,7 +329,7 @@ class SyncService(
                 val acc = accId("account") ?: return false
                 val ex = dao.recurring(r.uuid)
                 val x = Recurring(ex?.id ?: 0, int("type"), r.long("amount") ?: 0, acc, accId("toAccount"), catId(), r.str("note") ?: "",
-                    int("frequency"), r.long("nextDate") ?: 0, r.bool("active") ?: true, r.uuid, r.updatedAt)
+                    int("frequency"), r.long("nextDate") ?: 0, r.bool("active") ?: true, r.uuid, r.updatedAt, r.bool("frozen") ?: ex?.frozen ?: false)
                 if (ex != null) dao.updateRecurring(x) else dao.insertRecurring(x)
             }
             Kind.TAG -> {

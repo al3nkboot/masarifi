@@ -82,10 +82,13 @@ object SmsImporter {
 
     data class ScanResult(val scanned: Int, val imported: Int, val linked: Int = 0)
 
-    /** One-time scan of the SMS inbox (last [days] days). */
-    suspend fun scanInbox(context: Context, days: Int = 90): ScanResult {
+    /**
+     * One-time scan of the SMS inbox from [sinceMillis] (a user-picked start date, issue #8),
+     * or the last [days] days when no start date was picked.
+     */
+    suspend fun scanInbox(context: Context, days: Int = 90, sinceMillis: Long? = null): ScanResult {
         if (!hasPermission(context)) return ScanResult(0, 0)
-        val since = System.currentTimeMillis() - days * 86_400_000L
+        val since = sinceMillis ?: (System.currentTimeMillis() - days * 86_400_000L)
         var scanned = 0
         var imported = 0
         val cursor = context.contentResolver.query(
@@ -115,11 +118,11 @@ object SmsImporter {
      * not understand yet). The normal de-duplication applies (same SMS hash, same bank Txn Id, SMS ↔ manual linking),
      * so already-recorded transactions are never doubled.
      */
-    suspend fun rescanInbox(context: Context, days: Int = 90): ScanResult {
+    suspend fun rescanInbox(context: Context, days: Int = 90, sinceMillis: Long? = null): ScanResult {
         if (!hasPermission(context)) return ScanResult(0, 0)
         val parser = context.app.repository.parser()
         val extra = context.app.settings.current.extraSenderList.map { SmsParser.normalizeSender(it) }.toSet()
-        val since = System.currentTimeMillis() - days * 86_400_000L
+        val since = sinceMillis ?: (System.currentTimeMillis() - days * 86_400_000L)
         var scanned = 0
         var imported = 0
         var linked = 0

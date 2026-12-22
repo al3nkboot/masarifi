@@ -15,9 +15,9 @@
 
 ### [⬇️ تحميل التطبيق (APK)](https://github.com/al3nkboot/masarifi/releases)
 
-الإصدار الحالي **3.2.0** — بنسختين للتحميل المباشر ونسخة مهيأة للمتجر:
+الإصدار الحالي **3.4.0** — بنسختين للتحميل المباشر ونسخة مهيأة للمتجر:
 
-| | النسخة الكاملة `masarifi-v3.2.0.apk` | بدون الرسائل `masarifi-v3.2.0-nosms.apk` |
+| | النسخة الكاملة `Masarifi.apk` | بدون الرسائل `Masarifi-nosms.apk` |
 |---|---|---|
 | قراءة رسائل البنك وتسجيل المصاريف تلقائياً | ✅ | ❌ (إدخال يدوي) |
 | صلاحية الرسائل SMS | تطلبها | لا تطلبها أبداً |
@@ -27,6 +27,34 @@
 
 <img src="docs/images/v300/01_home_ar_gold.png" width="24%" alt="الرئيسية"> <img src="docs/images/v300/02_more_ar_gold.png" width="24%" alt="المزيد"> <img src="docs/images/v300/03_subscriptions_ar_gold.png" width="24%" alt="الاشتراكات">
 <img src="docs/images/v300/04_trips_ar_gold.png" width="19%" alt="ميزانيات السفر"> <img src="docs/images/v300/05_installments_ar_gold.png" width="19%" alt="الأقساط"> <img src="docs/images/v300/06_jamaiya_ar_gold.png" width="19%" alt="الجمعية"> <img src="docs/images/v300/07_card_cycles_ar_gold.png" width="19%" alt="دورة البطاقة">
+
+### الجديد في 3.4.0
+
+<div dir="rtl">
+
+- **تخصيص الأدوات:** أداة الصرف وأداة الفواتير على الشاشة الرئيسية صارتا قابلتين للتخصيص كل واحدة على حدة، بالفترة والحساب.
+- **استيراد كشف الحساب:** استورد كشف حسابك البنكي من شاشة المزيد، مع معاينة قبل التأكيد وتخطي المكرر تلقائياً.
+- **تجميد الاشتراك:** جمّد أي اشتراك متكرر مؤقتاً دون حذفه، واستأنفه من نفس التاريخ متى شئت.
+- **تاريخ بدء الاستيراد:** اختر تاريخ بدء اختياري لفحص رسائل البنك، والافتراضي يبقى آخر تسعين يوماً.
+- **بياناتك:** عملياتك وحساباتك تبقى كما هي، والنسخة الاحتياطية القديمة تُستعاد كما هي.
+
+</div>
+
+**What's new:** per-widget customization for the spending and bills widgets (period + account) · bank statement import with a preview before confirming and duplicate skipping · freeze a recurring subscription and resume it from the same date · an optional start date for bank-message import, defaulting to the last 90 days · your data and old backups stay intact.
+
+### الجديد في 3.3.0
+
+<div dir="rtl">
+
+- **الوسوم:** وسوم على العمليات مع تصفية ومجاميع لكل وسم، وتدخل في النسخة الاحتياطية والمزامنة.
+- **القوالب:** قوالب جاهزة للعمليات المتكررة من شاشة المزيد، محفوظة على الجهاز فقط.
+- **حاسبة المبلغ:** حاسبة داخل شاشة إضافة العملية وتعديلها.
+- **أداة الصرف:** أداة على الشاشة الرئيسية تعرض صرف الشهر واليوم.
+- **التعديل الجماعي:** غيّر تصنيف عمليات محددة أو أضف لها وسماً دفعة واحدة.
+
+</div>
+
+**What's new:** tags with filtering and per-tag totals, in backup and sync · ready templates for repeated transactions, stored on this device only · an amount calculator in the add/edit screen · a spending home-screen widget · bulk edit for selected transactions.
 
 ### الجديد في 3.2.0
 

@@ -182,6 +182,8 @@ data class Recurring(
     @ColumnInfo(defaultValue = "") val uuid: String = newUuid(),
     /** Last modification time (millis). Also bumped automatically by a DB trigger on every UPDATE (see [SyncSchema]). */
     @ColumnInfo(defaultValue = "0") val updatedAt: Long = System.currentTimeMillis(),
+    /** Paused (frozen): generation is skipped and [nextDate] stays put, so unfreezing resumes from the same date. */
+    @ColumnInfo(defaultValue = "0") val frozen: Boolean = false,
 )
 
 /** Every processed SMS (imported or ignored) so it is never processed twice. */

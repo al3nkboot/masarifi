@@ -9,6 +9,11 @@ import androidx.lifecycle.viewModelScope
 import com.midroid.masarifi.app
 import com.midroid.masarifi.data.Account
 import com.midroid.masarifi.data.AppSettings
+import com.midroid.masarifi.data.BankCsvImport
+import com.midroid.masarifi.data.BankCsvParser
+import com.midroid.masarifi.data.BankCsvPending
+import com.midroid.masarifi.data.BankImportResult
+import com.midroid.masarifi.data.BankStatement
 import com.midroid.masarifi.data.Budget
 import com.midroid.masarifi.data.Category
 import com.midroid.masarifi.data.CsvBackup
@@ -63,6 +68,7 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.time.YearMonth
+import java.time.ZoneId
 
 class AppViewModel(application: Application) : AndroidViewModel(application) {
     private val app = application.app
@@ -469,6 +475,7 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
     fun reorderCategories(orderedIds: List<Long>) = viewModelScope.launch(Dispatchers.IO) { repo.reorderCategories(orderedIds) }
     fun setBudget(categoryId: Long, amount: Long) = viewModelScope.launch(Dispatchers.IO) { repo.setBudget(categoryId, amount) }
     fun setRecurringActive(r: Recurring, active: Boolean) = viewModelScope.launch(Dispatchers.IO) { repo.recurringDao.update(r.copy(active = active)) }
+    fun setRecurringFrozen(id: Long, frozen: Boolean) = viewModelScope.launch(Dispatchers.IO) { repo.setRecurringFrozen(id, frozen) }
     fun deleteRecurring(r: Recurring) = viewModelScope.launch(Dispatchers.IO) { repo.recurringDao.delete(r.id) }
     fun deleteMerchantRule(r: MerchantRule) = viewModelScope.launch(Dispatchers.IO) { repo.merchantRuleDao.delete(r.merchantKey) }
 
@@ -851,21 +858,21 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
             advance = ::advance,
         )
 
-    fun scanInbox(doneText: (SmsImporter.ScanResult) -> String) {
+    fun scanInbox(sinceMillis: Long? = null, doneText: (SmsImporter.ScanResult) -> String) {
         if (scanning.value) return
         scanning.value = true
         viewModelScope.launch {
-            val r = withContext(Dispatchers.IO) { runCatching { SmsImporter.scanInbox(getApplication()) }.getOrDefault(SmsImporter.ScanResult(0, 0)) }
+            val r = withContext(Dispatchers.IO) { runCatching { SmsImporter.scanInbox(getApplication(), sinceMillis = sinceMillis) }.getOrDefault(SmsImporter.ScanResult(0, 0)) }
             scanning.value = false
             message(doneText(r))
         }
     }
 
-    fun rescanInbox(doneText: (SmsImporter.ScanResult) -> String) {
+    fun rescanInbox(sinceMillis: Long? = null, doneText: (SmsImporter.ScanResult) -> String) {
         if (scanning.value) return
         scanning.value = true
         viewModelScope.launch {
-            val r = withContext(Dispatchers.IO) { runCatching { SmsImporter.rescanInbox(getApplication()) }.getOrDefault(SmsImporter.ScanResult(0, 0)) }
+            val r = withContext(Dispatchers.IO) { runCatching { SmsImporter.rescanInbox(getApplication(), sinceMillis = sinceMillis) }.getOrDefault(SmsImporter.ScanResult(0, 0)) }
             scanning.value = false
             message(doneText(r))
         }
@@ -946,6 +953,29 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
             }.getOrDefault(-1)
         }
         message(done(n))
+    }
+
+    /** Reads and parses a picked bank CSV and returns what importing it would do (null = unreadable). */
+    fun previewBankCsv(uri: Uri, done: (BankCsvPending?) -> Unit) = viewModelScope.launch {
+        val pending = withContext(Dispatchers.IO) {
+            runCatching {
+                val text = getApplication<Application>().contentResolver.openInputStream(uri)
+                    ?.use { it.bufferedReader(Charsets.UTF_8).readText() }
+                    ?: return@runCatching null
+                val statement = BankCsvParser.parseStatement(text) ?: return@runCatching null
+                if (statement.rows.isEmpty()) return@runCatching null
+                val existing = BankCsvImport.existingKeys(repo, ZoneId.systemDefault())
+                BankCsvPending(statement, BankCsvImport.preview(statement, existing))
+            }.getOrNull()
+        }
+        done(pending)
+    }
+
+    fun importBankCsv(statement: BankStatement, done: (BankImportResult?) -> String) = viewModelScope.launch {
+        val result = withContext(Dispatchers.IO) {
+            runCatching { BankCsvImport.import(repo, statement) }.getOrNull()
+        }
+        message(done(result))
     }
 
     private companion object { const val CARD_BANNER_FLAG = "card_banner_v5_dismissed" }
