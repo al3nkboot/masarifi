@@ -10,7 +10,10 @@ import com.midroid.masarifi.app
 import com.midroid.masarifi.data.Account
 import com.midroid.masarifi.data.AppSettings
 import com.midroid.masarifi.data.BankCsvImport
+import com.midroid.masarifi.data.BankCsvParser
+import com.midroid.masarifi.data.BankCsvPending
 import com.midroid.masarifi.data.BankImportResult
+import com.midroid.masarifi.data.BankStatement
 import com.midroid.masarifi.data.Budget
 import com.midroid.masarifi.data.Category
 import com.midroid.masarifi.data.CsvBackup
@@ -65,6 +68,7 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.time.YearMonth
+import java.time.ZoneId
 
 class AppViewModel(application: Application) : AndroidViewModel(application) {
     private val app = application.app
@@ -950,11 +954,25 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
         message(done(n))
     }
 
-    fun importBankCsv(uri: Uri, done: (BankImportResult?) -> String) = viewModelScope.launch {
-        val result = withContext(Dispatchers.IO) {
+    /** Reads and parses a picked bank CSV and returns what importing it would do (null = unreadable). */
+    fun previewBankCsv(uri: Uri, done: (BankCsvPending?) -> Unit) = viewModelScope.launch {
+        val pending = withContext(Dispatchers.IO) {
             runCatching {
-                getApplication<Application>().contentResolver.openInputStream(uri)?.use { BankCsvImport.import(repo, it) }
+                val text = getApplication<Application>().contentResolver.openInputStream(uri)
+                    ?.use { it.bufferedReader(Charsets.UTF_8).readText() }
+                    ?: return@runCatching null
+                val statement = BankCsvParser.parseStatement(text) ?: return@runCatching null
+                if (statement.rows.isEmpty()) return@runCatching null
+                val existing = BankCsvImport.existingKeys(repo, ZoneId.systemDefault())
+                BankCsvPending(statement, BankCsvImport.preview(statement, existing))
             }.getOrNull()
+        }
+        done(pending)
+    }
+
+    fun importBankCsv(statement: BankStatement, done: (BankImportResult?) -> String) = viewModelScope.launch {
+        val result = withContext(Dispatchers.IO) {
+            runCatching { BankCsvImport.import(repo, statement) }.getOrNull()
         }
         message(done(result))
     }

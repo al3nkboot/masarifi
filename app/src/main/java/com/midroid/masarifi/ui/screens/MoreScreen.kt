@@ -41,6 +41,8 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.midroid.masarifi.BuildConfig
 import com.midroid.masarifi.BuildConfigInfo
 import com.midroid.masarifi.R
+import com.midroid.masarifi.data.AppSettings
+import com.midroid.masarifi.data.BankCsvPending
 import com.midroid.masarifi.ui.AppViewModel
 import com.midroid.masarifi.ui.Fmt
 import com.midroid.masarifi.ui.Route
@@ -52,10 +54,12 @@ import com.midroid.masarifi.ui.components.SwitchRow
 import com.midroid.masarifi.ui.components.floatingNavContentBottomPadding
 import com.midroid.masarifi.ui.theme.AppTheme
 import com.midroid.masarifi.util.Currencies
+import com.midroid.masarifi.util.Money
 import com.midroid.masarifi.util.UpdateChecker
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import java.math.BigDecimal
 import java.time.LocalDate
 
 @Composable
@@ -63,6 +67,7 @@ fun MoreScreen(vm: AppViewModel, navigate: (Route) -> Unit, modifier: Modifier, 
     val s by vm.settings.collectAsStateWithLifecycle()
     val ctx = LocalContext.current
     var dialog by remember { mutableStateOf<String?>(null) }
+    var bankPending by remember { mutableStateOf<BankCsvPending?>(null) }
     var updateResult by remember { mutableStateOf<UpdateChecker.CheckResult?>(null) }
     var updateChecking by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
@@ -80,8 +85,8 @@ fun MoreScreen(vm: AppViewModel, navigate: (Route) -> Unit, modifier: Modifier, 
         if (uri != null) vm.importCsv(uri) { n -> if (n < 0) failed else String.format(java.util.Locale.US, importedFmt, n) }
     }
     val bankImportLauncher = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
-        if (uri != null) vm.importBankCsv(uri) { r ->
-            if (r == null) bankImportFailed else String.format(java.util.Locale.US, bankImportedFmt, r.imported, r.skipped)
+        if (uri != null) vm.previewBankCsv(uri) { p ->
+            if (p == null) vm.message(bankImportFailed) else bankPending = p
         }
     }
 
@@ -218,6 +223,20 @@ fun MoreScreen(vm: AppViewModel, navigate: (Route) -> Unit, modifier: Modifier, 
 
     MmImportDialogs(vm)
 
+    bankPending?.let { pending ->
+        BankImportPreviewDialog(
+            pending = pending,
+            settings = s,
+            onDismiss = { bankPending = null },
+            onConfirm = {
+                bankPending = null
+                vm.importBankCsv(pending.statement) { r ->
+                    if (r == null) bankImportFailed else String.format(java.util.Locale.US, bankImportedFmt, r.imported, r.skipped)
+                }
+            },
+        )
+    }
+
     when (dialog) {
         "currency" -> ChoiceDialog(
             stringResource(R.string.currency),
@@ -295,6 +314,42 @@ fun ChoiceDialog(title: String, options: List<Pair<String, String>>, selected: S
         confirmButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) } },
     )
 }
+
+/** «معاينة قبل التأكيد»: shows what a bank CSV import would do before touching the database. */
+@Composable
+private fun BankImportPreviewDialog(
+    pending: BankCsvPending,
+    settings: AppSettings,
+    onDismiss: () -> Unit,
+    onConfirm: () -> Unit,
+) {
+    val preview = pending.preview
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.bank_preview_title)) },
+        text = {
+            Column(Modifier.verticalScroll(rememberScrollState())) {
+                Text(stringResource(R.string.bank_preview_rows, preview.total, preview.importable, preview.skipped))
+                if (preview.sample.isNotEmpty()) {
+                    HorizontalDivider(color = AppTheme.colors.divider, modifier = Modifier.padding(vertical = Spacing.sm))
+                    preview.sample.forEach { row ->
+                        val amount = Fmt.money(Money.fromBigDecimal(BigDecimal.valueOf(row.amount)), settings)
+                        Text(
+                            "${row.date} • ${row.description.shortened()} • $amount",
+                            style = MaterialTheme.typography.bodySmall,
+                            modifier = Modifier.padding(vertical = Spacing.xs),
+                        )
+                    }
+                }
+            }
+        },
+        confirmButton = { TextButton(onClick = onConfirm) { Text(stringResource(R.string.bank_preview_confirm)) } },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.bank_preview_cancel)) } },
+    )
+}
+
+private fun String.shortened(max: Int = 32): String =
+    if (length <= max) this else take(max).trimEnd() + "…"
 
 @Composable
 fun UpdateCheckDialog(

@@ -162,6 +162,10 @@
     <string name="bank_import_sub">أعمدة تاريخ/وصف/مبلغ، يُتخطى المكرر</string>
     <string name="bank_imported_n">تم استيراد: %1$d (تم تخطي %2$d)</string>
     <string name="bank_import_failed">تعذر قراءة كشف الحساب</string>
+    <string name="bank_preview_title">معاينة الاستيراد</string>
+    <string name="bank_preview_rows">الصفوف: %1$d • سيُستورد: %2$d • سيُتخطى: %3$d</string>
+    <string name="bank_preview_confirm">استيراد</string>
+    <string name="bank_preview_cancel">إلغاء</string>
     <string name="imported_count">تم استيراد: %1$d</string>
     <string name="imported_n">تم استيراد %1$d معاملة</string>
     <string name="include_in_total">تضمين في الإجمالي</string>

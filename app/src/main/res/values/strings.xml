@@ -162,6 +162,10 @@
     <string name="bank_import_sub">Date, description and amount columns; duplicates skipped</string>
     <string name="bank_imported_n">Imported: %1$d (skipped %2$d)</string>
     <string name="bank_import_failed">Could not read the bank statement</string>
+    <string name="bank_preview_title">Preview bank import</string>
+    <string name="bank_preview_rows">Rows: %1$d • will import: %2$d • will skip: %3$d</string>
+    <string name="bank_preview_confirm">Import</string>
+    <string name="bank_preview_cancel">Cancel</string>
     <string name="imported_count">Imported so far: %1$d</string>
     <string name="imported_n">Imported %1$d transactions</string>
     <string name="include_in_total">Include in totals</string>
