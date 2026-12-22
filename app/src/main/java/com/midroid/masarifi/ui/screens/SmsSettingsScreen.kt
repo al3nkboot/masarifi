@@ -30,6 +30,9 @@ import androidx.compose.material3.RadioButton
 import androidx.compose.material3.TextButton
 import com.midroid.masarifi.sms.WalletTopup
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.DatePicker
+import androidx.compose.material3.DatePickerDialog
+import androidx.compose.material3.rememberDatePickerState
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -76,6 +79,9 @@ fun SmsSettingsScreen(vm: AppViewModel, onBack: () -> Unit, snackbar: SnackbarHo
     val cats by vm.categories.collectAsStateWithLifecycle()
     val imported by vm.smsImportedCount.collectAsStateWithLifecycle()
     val scanning by vm.scanning.collectAsStateWithLifecycle()
+    // Issue #8: optional import start date; null keeps the default last-90-days window.
+    var importSince by rememberSaveable { mutableStateOf<Long?>(null) }
+    var pickingSince by rememberSaveable { mutableStateOf(false) }
     val ctx = LocalContext.current
     val c = AppTheme.colors
     val deniedMsg = stringResource(R.string.sms_permission_denied)
@@ -118,10 +124,43 @@ fun SmsSettingsScreen(vm: AppViewModel, onBack: () -> Unit, snackbar: SnackbarHo
             SwitchRow(null, stringResource(R.string.sms_notify), stringResource(R.string.sms_notify_sub), s.smsNotify) { v -> vm.updateSettings { it.copy(smsNotify = v) } }
             SwitchRow(null, stringResource(R.string.sms_unknown), stringResource(R.string.sms_unknown_sub), s.smsAcceptUnknown) { v -> vm.updateSettings { it.copy(smsAcceptUnknown = v) } }
 
+            Row(Modifier.fillMaxWidth().padding(horizontal = Spacing.lg, vertical = Spacing.sm), verticalAlignment = Alignment.CenterVertically) {
+                OutlinedButton(enabled = !scanning, onClick = { pickingSince = true }) {
+                    Text(
+                        importSince?.let {
+                            stringResource(R.string.import_since) + ": " +
+                                java.text.SimpleDateFormat("yyyy-MM-dd", java.util.Locale.US).format(java.util.Date(it))
+                        } ?: stringResource(R.string.import_since_default),
+                    )
+                }
+                if (importSince != null) {
+                    Spacer(Modifier.width(Spacing.sm))
+                    TextButton(enabled = !scanning, onClick = { importSince = null }) { Text(stringResource(R.string.import_since_clear)) }
+                }
+            }
+            if (pickingSince) {
+                val st = rememberDatePickerState(
+                    initialSelectedDateMillis = importSince
+                        ?: (System.currentTimeMillis() - 90L * 86_400_000L),
+                )
+                DatePickerDialog(
+                    onDismissRequest = { pickingSince = false },
+                    confirmButton = {
+                        TextButton(onClick = {
+                            // DatePicker returns UTC midnight; convert to local start of that day.
+                            importSince = st.selectedDateMillis?.let { utc ->
+                                val d = java.time.Instant.ofEpochMilli(utc).atZone(java.time.ZoneOffset.UTC).toLocalDate()
+                                d.atStartOfDay(java.time.ZoneId.systemDefault()).toInstant().toEpochMilli()
+                            }
+                            pickingSince = false
+                        }) { Text(stringResource(R.string.ok)) }
+                    },
+                ) { DatePicker(st) }
+            }
             Row(Modifier.fillMaxWidth().padding(Spacing.lg), verticalAlignment = Alignment.CenterVertically) {
                 Button(
                     enabled = s.smsEnabled && !scanning,
-                    onClick = { vm.scanInbox { r -> String.format(java.util.Locale.US, scanFmt, r.scanned, r.imported) } },
+                    onClick = { vm.scanInbox(importSince) { r -> String.format(java.util.Locale.US, scanFmt, r.scanned, r.imported) } },
                 ) {
                     if (scanning) { CircularProgressIndicator(Modifier.size(16.dp), strokeWidth = 2.dp, color = Color.White); Spacer(Modifier.width(Spacing.sm)) }
                     Text(stringResource(R.string.scan_inbox))
@@ -133,7 +172,7 @@ fun SmsSettingsScreen(vm: AppViewModel, onBack: () -> Unit, snackbar: SnackbarHo
             val rescanFmt = stringResource(R.string.rescan_result)
             OutlinedButton(
                 enabled = s.smsEnabled && !scanning,
-                onClick = { vm.rescanInbox { r -> String.format(java.util.Locale.US, rescanFmt, r.scanned.toString(), r.imported.toString(), r.linked.toString()) } },
+                onClick = { vm.rescanInbox(importSince) { r -> String.format(java.util.Locale.US, rescanFmt, r.scanned.toString(), r.imported.toString(), r.linked.toString()) } },
                 modifier = Modifier.padding(start = Spacing.lg, end = Spacing.lg, top = Spacing.md),
             ) { Text(stringResource(R.string.rescan_sms)) }
             Text(stringResource(R.string.rescan_sms_sub), style = MaterialTheme.typography.bodySmall, color = c.muted, modifier = Modifier.padding(horizontal = Spacing.lg, vertical = Spacing.xs))

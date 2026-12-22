@@ -358,26 +358,29 @@ class Repository(
         return next.atZone(zone).toInstant().toEpochMilli()
     }
 
+    /** Freezes (pauses) or resumes one repeating rule; nextDate is kept so a resumed rule continues from where it stopped. */
+    suspend fun setRecurringFrozen(id: Long, frozen: Boolean) {
+        recurringDao.get(id)?.let { recurringDao.update(it.copy(frozen = frozen)) }
+    }
+
     /** Creates all due occurrences of repeating transactions (catches up if the app was not opened). */
     suspend fun processRecurring(now: Long = System.currentTimeMillis()): Int = initMutex.withLock {
         var created = 0
         for (r in recurringDao.due(now)) {
-            var next = r.nextDate
-            var guard = 0
-            while (next <= now && guard < 400) {
+            // Frozen rules yield no occurrences and keep their nextDate (see RecurringLogic).
+            val (occurrences, next) = RecurringLogic.occurrences(r, now, ::advance)
+            for (date in occurrences) {
                 // Deterministic uuid: if both synced devices materialize the same occurrence, sync collapses them into one.
                 txnDao.insertIgnore(
                     Txn(
                         type = r.type, amount = r.amount, accountId = r.accountId, toAccountId = r.toAccountId,
-                        categoryId = r.categoryId, note = r.note, dateTime = next, recurringId = r.id,
-                        uuid = "rec-${r.uuid}-$next",
+                        categoryId = r.categoryId, note = r.note, dateTime = date, recurringId = r.id,
+                        uuid = "rec-${r.uuid}-$date",
                     ),
                 )
                 created++
-                guard++
-                next = advance(next, r.frequency)
             }
-            recurringDao.update(r.copy(nextDate = next))
+            if (next != r.nextDate) recurringDao.update(r.copy(nextDate = next))
         }
         if (created > 0) onExpensesChanged()
         created

@@ -135,7 +135,7 @@ object BackupCodec {
             d.recurring.forEach { r ->
                 put(JSONObject().put("id", r.id).put("type", r.type).put("amount", r.amount).put("accountId", r.accountId)
                     .putOpt("toAccountId", r.toAccountId).putOpt("categoryId", r.categoryId).put("note", r.note)
-                    .put("frequency", r.frequency).put("nextDate", r.nextDate).put("active", r.active).sync(r.uuid, r.updatedAt))
+                    .put("frequency", r.frequency).put("nextDate", r.nextDate).put("active", r.active).put("frozen", r.frozen).sync(r.uuid, r.updatedAt))
             }
         })
         o.put("budgets", JSONArray().apply { d.budgets.forEach { put(JSONObject().put("categoryId", it.categoryId).put("amount", it.amount).put("updatedAt", it.updatedAt)) } })
@@ -264,7 +264,7 @@ object BackupCodec {
             },
             recurring = o.list("recurring") { r ->
                 Recurring(r.getLong("id"), r.getInt("type"), r.getLong("amount"), r.getLong("accountId"), r.optLongOrNull("toAccountId"),
-                    r.optLongOrNull("categoryId"), r.optString("note"), r.getInt("frequency"), r.getLong("nextDate"), r.optBoolean("active", true), r.uuid(), r.optLong("updatedAt"))
+                    r.optLongOrNull("categoryId"), r.optString("note"), r.getInt("frequency"), r.getLong("nextDate"), r.optBoolean("active", true), r.uuid(), r.optLong("updatedAt"), r.optBoolean("frozen", false))
             },
             budgets = o.list("budgets") { Budget(it.getLong("categoryId"), it.getLong("amount"), it.optLong("updatedAt")) },
             merchantRules = o.list("merchantRules") { MerchantRule(it.getString("merchantKey"), it.getLong("categoryId"), it.optLong("updatedAt")) },

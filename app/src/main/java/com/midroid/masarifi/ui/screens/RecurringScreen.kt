@@ -4,17 +4,24 @@ import com.midroid.masarifi.ui.theme.Spacing
 
 import com.midroid.masarifi.ui.icon
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -68,7 +75,16 @@ fun RecurringScreen(vm: AppViewModel, onBack: () -> Unit) {
                 val cat = cats.firstOrNull { it.id == r.categoryId }
                 Row(Modifier.fillMaxWidth().padding(horizontal = Spacing.lg, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
                     Column(Modifier.weight(1f)) {
-                        Text(r.note.ifBlank { cat?.let { it.icon + " " + it.name(s.arabic) } ?: stringResource(R.string.transfer) }, style = MaterialTheme.typography.bodyLarge)
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Text(r.note.ifBlank { cat?.let { it.icon + " " + it.name(s.arabic) } ?: stringResource(R.string.transfer) }, style = MaterialTheme.typography.bodyLarge)
+                            if (r.frozen) {
+                                Spacer(Modifier.width(Spacing.xs))
+                                Text(
+                                    stringResource(R.string.bill_frozen_badge), fontSize = 11.sp, color = c.warning,
+                                    modifier = Modifier.background(c.chip, RoundedCornerShape(4.dp)).padding(horizontal = Spacing.xs, vertical = 1.dp),
+                                )
+                            }
+                        }
                         Text(
                             repeatLabel(r.frequency) + " • " + (accs.firstOrNull { it.id == r.accountId }?.name ?: "") + " • " +
                                 stringResource(R.string.next_on, Fmt.dateLabel(r.nextDate, s.arabic)),
@@ -79,7 +95,14 @@ fun RecurringScreen(vm: AppViewModel, onBack: () -> Unit) {
                             color = when (r.type) { TxnType.INCOME -> c.income; TxnType.EXPENSE -> c.expense; else -> c.transfer },
                         )
                     }
-                    Switch(checked = r.active, onCheckedChange = { vm.setRecurringActive(r, it) })
+                    Column(horizontalAlignment = Alignment.End) {
+                        Switch(checked = r.active, onCheckedChange = { vm.setRecurringActive(r, it) })
+                        FilledTonalButton(
+                            onClick = { vm.setRecurringFrozen(r.id, !r.frozen) },
+                            contentPadding = PaddingValues(horizontal = Spacing.sm),
+                            modifier = Modifier.height(28.dp),
+                        ) { Text(stringResource(if (r.frozen) R.string.bill_resume else R.string.bill_frozen), fontSize = 11.sp) }
+                    }
                     IconButton(onClick = { deleting = r }) { Icon(Icons.Filled.Delete, stringResource(R.string.delete), tint = c.muted) }
                 }
                 HorizontalDivider(color = c.divider)
