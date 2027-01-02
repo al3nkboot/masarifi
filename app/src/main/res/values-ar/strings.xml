@@ -870,4 +870,8 @@
     <string name="calc_use">استخدام</string>
     <string name="calc_clear">مسح</string>
     <string name="calc_backspace">حذف آخر حرف</string>
+    <string name="account_currency">عملة الحساب</string>
+    <string name="base_currency">العملة الأساسية</string>
+    <string name="fx_rate">سعر التحويل (1 أجنبي = ؟ أساسي)</string>
+    <string name="fx_rate_invalid">أدخل سعر تحويل صحيحاً</string>
 </resources>

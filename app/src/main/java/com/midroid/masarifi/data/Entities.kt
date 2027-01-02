@@ -64,6 +64,12 @@ data class Txn(
     @ColumnInfo(defaultValue = "NULL") val splitGroup: String? = null,
     /** Optional trip budget envelope (3.0); null = not linked to a trip. */
     @ColumnInfo(defaultValue = "NULL") val tripId: Long? = null,
+    /** Account currency when the transaction was recorded in a foreign currency; "" = base currency. */
+    @ColumnInfo(defaultValue = "") val origCurrency: String = "",
+    /** Original amount in [origCurrency] (thousandths of that currency); 0 = not a foreign-currency transaction. */
+    @ColumnInfo(defaultValue = "0") val origAmount: Long = 0,
+    /** User-entered conversion rate (1 foreign = fxRate base) used to store [amount]; 0 = not a foreign-currency transaction. */
+    @ColumnInfo(defaultValue = "0") val fxRate: Double = 0.0,
 )
 
 /**
@@ -126,6 +132,8 @@ data class Account(
     @ColumnInfo(defaultValue = "0") val statementDay: Int = 0,
     /** Card/loan payment due day (1–31, 0 = unset); see [CardCycle]. */
     @ColumnInfo(defaultValue = "0") val dueDay: Int = 0,
+    /** Account currency code; "" = the app's base currency. */
+    @ColumnInfo(defaultValue = "") val currency: String = "",
 ) {
     val isDeleted: Boolean get() = deletedAt != null
 }

@@ -26,6 +26,7 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.ArrowDropDown
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.Menu
 import androidx.compose.material.icons.outlined.Edit
@@ -90,6 +91,7 @@ import com.midroid.masarifi.ui.components.EmptyState
 import com.midroid.masarifi.ui.components.floatingNavContentBottomPadding
 import com.midroid.masarifi.ui.theme.AppTheme
 import com.midroid.masarifi.ui.theme.Spacing
+import com.midroid.masarifi.util.Currencies
 import com.midroid.masarifi.util.Money
 import kotlinx.coroutines.launch
 
@@ -266,6 +268,7 @@ private fun AccountBrowseRow(ab: AccountBalance, s: AppSettings, onOpen: () -> U
         headlineContent = { Text(ab.account.name, style = MaterialTheme.typography.bodyLarge, maxLines = 1) },
         supportingContent = {
             val bits = buildList {
+                if (ab.account.currency.isNotEmpty()) add(ab.account.currency)
                 ab.account.cardLast4?.let { add("•••• $it") }
                 if (ab.account.hidden) add(s.let { stringResource(R.string.account_hidden) })
             }
@@ -527,6 +530,12 @@ fun AccountDialog(
     var hidden by remember { mutableStateOf(a.hidden) }
     var statement by remember { mutableStateOf(a.statementDay.takeIf { it > 0 }?.toString() ?: "") }
     var due by remember { mutableStateOf(a.dueDay.takeIf { it > 0 }?.toString() ?: "") }
+    var currency by remember { mutableStateOf(a.currency) }
+    var currencyOpen by remember { mutableStateOf(false) }
+    val currencyLabel = if (currency.isEmpty()) stringResource(R.string.base_currency) else {
+        val ci = Currencies.of(currency)
+        "${ci.symbol(s.arabic)}  ${if (s.arabic) ci.nameAr else ci.nameEn} (${ci.code})"
+    }
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(stringResource(if (a.id == 0L) R.string.add_account else R.string.edit_account)) },
@@ -541,6 +550,30 @@ fun AccountDialog(
                             onClick = { group = g; if (g == AccountGroup.LOAN) neg = true },
                             label = { Text(groupLabel(g)) },
                         )
+                    }
+                }
+                Spacer(Modifier.height(8.dp))
+                Box(Modifier.fillMaxWidth()) {
+                    OutlinedTextField(
+                        value = currencyLabel, onValueChange = {}, readOnly = true,
+                        label = { Text(stringResource(R.string.account_currency)) },
+                        trailingIcon = { Icon(Icons.Filled.ArrowDropDown, null) },
+                        modifier = Modifier.fillMaxWidth().testTag("account_currency"),
+                    )
+                    Box(Modifier.matchParentSize().clickable { currencyOpen = true })
+                    DropdownMenu(expanded = currencyOpen, onDismissRequest = { currencyOpen = false }) {
+                        DropdownMenuItem(
+                            text = { Text(stringResource(R.string.base_currency)) },
+                            onClick = { currency = ""; currencyOpen = false },
+                            modifier = Modifier.testTag("currency_option_base"),
+                        )
+                        Currencies.all.forEach { c ->
+                            DropdownMenuItem(
+                                text = { Text("${c.symbol(s.arabic)}  ${if (s.arabic) c.nameAr else c.nameEn} (${c.code})") },
+                                onClick = { currency = c.code; currencyOpen = false },
+                                modifier = Modifier.testTag("currency_option_${c.code}"),
+                            )
+                        }
                     }
                 }
                 Spacer(Modifier.height(8.dp))
@@ -587,7 +620,8 @@ fun AccountDialog(
                 if (name.isBlank()) return@TextButton
                 val v = Money.parse(balance.trim().removePrefix("-")) ?: 0L
                 onSave(a.copy(name = name.trim(), groupType = group, initialBalance = if (neg) -v else v, cardLast4 = last4.ifBlank { null }, includeInTotal = include, hidden = hidden,
-                    statementDay = statement.toIntOrNull()?.coerceIn(0, 31) ?: 0, dueDay = due.toIntOrNull()?.coerceIn(0, 31) ?: 0))
+                    statementDay = statement.toIntOrNull()?.coerceIn(0, 31) ?: 0, dueDay = due.toIntOrNull()?.coerceIn(0, 31) ?: 0,
+                    currency = currency))
                 onDismiss()
             }) { Text(stringResource(R.string.save)) }
         },

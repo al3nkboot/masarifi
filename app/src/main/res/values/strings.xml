@@ -870,4 +870,8 @@
     <string name="calc_use">Use</string>
     <string name="calc_clear">Clear</string>
     <string name="calc_backspace">Delete last character</string>
+    <string name="account_currency">Account currency</string>
+    <string name="base_currency">Base currency</string>
+    <string name="fx_rate">Conversion rate (1 foreign = ? base)</string>
+    <string name="fx_rate_invalid">Enter a valid exchange rate</string>
 </resources>
