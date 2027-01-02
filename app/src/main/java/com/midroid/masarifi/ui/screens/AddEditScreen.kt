@@ -85,6 +85,7 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.midroid.masarifi.R
 import com.midroid.masarifi.analysis.AmountCalculator
+import com.midroid.masarifi.analysis.CurrencyConvert
 import com.midroid.masarifi.analysis.ReceiptOcr
 import com.midroid.masarifi.analysis.ReceiptOcrScanner
 import com.midroid.masarifi.data.Account
@@ -99,6 +100,7 @@ import com.midroid.masarifi.ui.Route
 import com.midroid.masarifi.ui.components.Chip
 import com.midroid.masarifi.ui.components.ConfirmDialog
 import com.midroid.masarifi.ui.theme.AppTheme
+import com.midroid.masarifi.util.Currencies
 import com.midroid.masarifi.util.Money
 import java.time.Instant
 import java.time.LocalDateTime
@@ -119,6 +121,10 @@ fun AddEditScreen(vm: AppViewModel, route: Route.Edit, onBack: () -> Unit, onEdi
 
     val existing: Txn? = remember(route.txnId, txns) { route.txnId?.let { id -> txns.firstOrNull { it.id == id } } }
     var loaded by rememberSaveable { mutableStateOf(route.txnId == null) }
+    fun foreignCodeFor(a: Account?): String {
+        val code = a?.currency.orEmpty().trim()
+        return if (code.isNotEmpty() && !code.equals(s.currency, ignoreCase = true)) code else ""
+    }
 
     var type by rememberSaveable { mutableIntStateOf(route.type) }
     var dateTime by rememberSaveable { mutableLongStateOf(route.date ?: System.currentTimeMillis()) }
@@ -127,6 +133,9 @@ fun AddEditScreen(vm: AppViewModel, route: Route.Edit, onBack: () -> Unit, onEdi
     var categoryId by rememberSaveable { mutableStateOf<Long?>(null) }
     var tripId by rememberSaveable { mutableStateOf<Long?>(null) }
     var amountText by rememberSaveable { mutableStateOf("") }
+    /** Foreign-currency mode: the account currency when it differs from the base currency; "" = base behaviour. */
+    var fxCurrency by rememberSaveable { mutableStateOf("") }
+    var fxRateText by rememberSaveable { mutableStateOf("") }
     var note by rememberSaveable { mutableStateOf("") }
     var description by rememberSaveable { mutableStateOf("") }
     var repeat by rememberSaveable { mutableIntStateOf(Repeat.NONE) }
@@ -158,11 +167,26 @@ fun AddEditScreen(vm: AppViewModel, route: Route.Edit, onBack: () -> Unit, onEdi
     LaunchedEffect(existing) {
         if (!loaded && existing != null) {
             type = existing.type; dateTime = existing.dateTime; accountId = existing.accountId; toAccountId = existing.toAccountId
-            categoryId = existing.categoryId; amountText = Money.toInput(existing.amount, s.currencyInfo); note = existing.note
+            categoryId = existing.categoryId; note = existing.note
+            if (existing.origCurrency.isNotEmpty()) {
+                fxCurrency = existing.origCurrency
+                amountText = CurrencyConvert.formatAmount(existing.origAmount, existing.origCurrency)
+                fxRateText = CurrencyConvert.formatRate(existing.fxRate)
+            } else {
+                amountText = Money.toInput(existing.amount, s.currencyInfo)
+                fxCurrency = foreignCodeFor(accounts.firstOrNull { it.id == existing.accountId })
+                fxRateText = ""
+            }
             description = existing.description; tripId = existing.tripId; loaded = true
         }
     }
-    LaunchedEffect(accounts) { if (accountId == null && route.txnId == null) accountId = accounts.firstOrNull { !it.hidden }?.id ?: accounts.firstOrNull()?.id }
+    LaunchedEffect(accounts) {
+        if (accountId == null && route.txnId == null) {
+            val a = accounts.firstOrNull { !it.hidden } ?: accounts.firstOrNull()
+            accountId = a?.id
+            fxCurrency = foreignCodeFor(a)
+        }
+    }
 
     var picker by remember { mutableStateOf<String?>(null) } // "date","time","account","to","category"
     // 2.9.0: a new row gets its uuid up front so a receipt photo can be attached before saving
@@ -171,7 +195,7 @@ fun AddEditScreen(vm: AppViewModel, route: Route.Edit, onBack: () -> Unit, onEdi
     var splitOn by rememberSaveable { mutableStateOf(false) }
     val parts = remember { androidx.compose.runtime.mutableStateListOf<Pair<Long?, String>>() }
     var partPick by remember { mutableStateOf<Int?>(null) }
-    val canSplit = existing == null && type != TxnType.TRANSFER
+    val canSplit = existing == null && type != TxnType.TRANSFER && fxCurrency.isEmpty()
     val errSplit = stringResource(R.string.split_invalid)
     fun pickCategory(id: Long) { val i = partPick; if (i != null) { parts[i] = id to parts[i].second; partPick = null } else categoryId = id; picker = null }
     var confirmDelete by remember { mutableStateOf(false) }
@@ -189,14 +213,31 @@ fun AddEditScreen(vm: AppViewModel, route: Route.Edit, onBack: () -> Unit, onEdi
     val errAmount = stringResource(R.string.err_amount)
     val errAccount = stringResource(R.string.err_account)
     val errSame = stringResource(R.string.err_same_account)
+    val errRate = stringResource(R.string.fx_rate_invalid)
+    val activeCurrencyInfo = if (fxCurrency.isNotEmpty()) Currencies.of(fxCurrency) else s.currencyInfo
 
     fun buildTxn(): Txn? {
-        val amount = Money.parse(amountText)
-        if (amount == null || amount <= 0) { error = errAmount; return null }
         val acc = accountId ?: run { error = errAccount; return null }
         if (type == TxnType.TRANSFER) {
             if (toAccountId == null) { error = errAccount; return null }
             if (toAccountId == acc) { error = errSame; return null }
+        }
+        val selected = accounts.firstOrNull { it.id == acc }
+        val foreign = fxCurrency.ifEmpty { foreignCodeFor(selected) }
+        val amount: Long
+        val origAmount: Long
+        val rate: Double
+        if (foreign.isNotEmpty()) {
+            val orig = Money.parse(amountText)
+            if (orig == null || orig <= 0) { error = errAmount; return null }
+            val r = CurrencyConvert.parseRate(fxRateText) ?: run { error = errRate; return null }
+            val converted = CurrencyConvert.toBase(orig, r)
+            if (converted <= 0) { error = errAmount; return null }
+            amount = converted; origAmount = orig; rate = r
+        } else {
+            val base = Money.parse(amountText)
+            if (base == null || base <= 0) { error = errAmount; return null }
+            amount = base; origAmount = 0; rate = 0.0
         }
         val base = existing ?: Txn(type = type, amount = amount, accountId = acc, dateTime = dateTime, uuid = draftUuid)
         return base.copy(
@@ -205,10 +246,13 @@ fun AddEditScreen(vm: AppViewModel, route: Route.Edit, onBack: () -> Unit, onEdi
             categoryId = if (type == TxnType.TRANSFER) null else categoryId?.takeIf { id -> categories.any { it.id == id && it.type == type } },
             note = note.trim(), description = description.trim(), dateTime = dateTime,
             tripId = tripId?.takeIf { id -> trips.any { it.id == id } },
+            origCurrency = if (foreign.isNotEmpty()) foreign else "",
+            origAmount = origAmount,
+            fxRate = rate,
         )
     }
 
-    fun resetForNext() { amountText = ""; note = ""; description = ""; error = null; repeat = Repeat.NONE; dupWarning = null; draftUuid = com.midroid.masarifi.data.newUuid(); splitOn = false; parts.clear(); selectedTagIds = emptyList(); newTagText = "" }
+    fun resetForNext() { amountText = ""; fxRateText = ""; note = ""; description = ""; error = null; repeat = Repeat.NONE; dupWarning = null; draftUuid = com.midroid.masarifi.data.newUuid(); splitOn = false; parts.clear(); selectedTagIds = emptyList(); newTagText = "" }
     fun doSave(t: Txn, continueMode: Boolean) {
         vm.saveTxn(t, if (repeatLoaded) repeat else null, if (tagsLoaded) selectedTagIds else null)
         if (continueMode) resetForNext() else onBack()
@@ -289,13 +333,13 @@ fun AddEditScreen(vm: AppViewModel, route: Route.Edit, onBack: () -> Unit, onEdi
                     ) { Text(stringResource(label), maxLines = 1) }
                 }
             }
-            // Large amount entry
+            // Large amount entry (in the account currency when it is foreign)
             TextField(
                 value = amountText, onValueChange = { amountText = it }, singleLine = true,
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                 textStyle = MaterialTheme.typography.displaySmall.copy(color = typeColor, fontFeatureSettings = "tnum", textAlign = androidx.compose.ui.text.style.TextAlign.Center),
                 placeholder = { Text("0.000", style = MaterialTheme.typography.displaySmall, color = c.muted, textAlign = androidx.compose.ui.text.style.TextAlign.Center, modifier = Modifier.fillMaxWidth()) },
-                supportingText = { Text(stringResource(R.string.amount) + " · " + s.currencyInfo.symbol(s.arabic), modifier = Modifier.fillMaxWidth(), textAlign = androidx.compose.ui.text.style.TextAlign.Center) },
+                supportingText = { Text(stringResource(R.string.amount) + " · " + activeCurrencyInfo.symbol(s.arabic), modifier = Modifier.fillMaxWidth(), textAlign = androidx.compose.ui.text.style.TextAlign.Center) },
                 trailingIcon = {
                     IconButton(onClick = { showCalc = true }, modifier = Modifier.testTag("amount_calculator")) {
                         Icon(com.midroid.masarifi.ui.components.AppIcons.Calculator, stringResource(R.string.calc_title), tint = typeColor)
@@ -307,6 +351,26 @@ fun AddEditScreen(vm: AppViewModel, route: Route.Edit, onBack: () -> Unit, onEdi
                 ),
                 modifier = Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 4.dp),
             )
+            if (fxCurrency.isNotEmpty()) {
+                val orig = Money.parse(amountText)
+                val rate = CurrencyConvert.parseRate(fxRateText)
+                if (orig != null && rate != null) {
+                    Text(
+                        CurrencyConvert.formatLine(orig, rate, fxCurrency, s.currency, s.arabic),
+                        style = MaterialTheme.typography.titleSmall,
+                        color = MaterialTheme.colorScheme.primary,
+                        textAlign = TextAlign.Center,
+                        modifier = Modifier.fillMaxWidth().padding(horizontal = 24.dp).testTag("fx_converted"),
+                    )
+                }
+                OutlinedTextField(
+                    value = fxRateText, onValueChange = { fxRateText = it },
+                    label = { Text(stringResource(R.string.fx_rate)) },
+                    singleLine = true,
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 4.dp).testTag("fx_rate_input"),
+                )
+            }
 
             FieldRow(stringResource(R.string.date)) {
                 Text(Fmt.dateTimeLabel(dateTime, s.arabic), Modifier.clickable { picker = "date" }.padding(vertical = 4.dp))
@@ -349,7 +413,7 @@ fun AddEditScreen(vm: AppViewModel, route: Route.Edit, onBack: () -> Unit, onEdi
             FieldRow(stringResource(R.string.note)) { PlainField(note, { note = it }, KeyboardType.Text) }
             FieldRow(stringResource(R.string.description)) { PlainField(description, { description = it }, KeyboardType.Text, singleLine = false) }
             ReceiptField(vm, txnUuid) { result ->
-                result.amountMilli?.let { amountText = Money.toInput(it, s.currencyInfo) }
+                result.amountMilli?.let { amountText = Money.toInput(it, activeCurrencyInfo) }
                 result.dateMillis?.let { dateTime = it }
                 if (note.isBlank()) result.merchant?.let { note = it }
             }
@@ -477,7 +541,21 @@ fun AddEditScreen(vm: AppViewModel, route: Route.Edit, onBack: () -> Unit, onEdi
                 LazyVerticalGrid(GridCells.Fixed(3), Modifier.heightIn(max = 420.dp)) {
                     items(accounts.filter { !it.hidden || it.id == accountId || it.id == toAccountId }) { a ->
                         GridCell(a.name, selected = (if (isTo) toAccountId else accountId) == a.id) {
-                            if (isTo) toAccountId = a.id else accountId = a.id
+                            if (isTo) {
+                                toAccountId = a.id
+                            } else {
+                                val newForeign = foreignCodeFor(a)
+                                if (newForeign.isEmpty() && fxCurrency.isNotEmpty()) {
+                                    val orig = Money.parse(amountText)
+                                    val rate = CurrencyConvert.parseRate(fxRateText)
+                                    if (orig != null && rate != null) {
+                                        amountText = Money.toInput(CurrencyConvert.toBase(orig, rate), s.currencyInfo)
+                                    }
+                                }
+                                accountId = a.id
+                                fxCurrency = newForeign
+                                if (newForeign.isEmpty()) fxRateText = ""
+                            }
                             picker = null
                         }
                     }
@@ -527,10 +605,10 @@ fun AddEditScreen(vm: AppViewModel, route: Route.Edit, onBack: () -> Unit, onEdi
     if (showCalc) {
         AmountCalculatorDialog(
             initial = amountText,
-            currency = s.currencyInfo,
+            currency = activeCurrencyInfo,
             arabic = s.arabic,
             onDismiss = { showCalc = false },
-            onUse = { milli -> amountText = Money.toInput(milli, s.currencyInfo); showCalc = false },
+            onUse = { milli -> amountText = Money.toInput(milli, activeCurrencyInfo); showCalc = false },
         )
     }
 }

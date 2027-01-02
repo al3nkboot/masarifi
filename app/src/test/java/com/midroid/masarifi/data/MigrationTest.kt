@@ -27,7 +27,7 @@ import java.io.File
 @Config(sdk = [35])
 class MigrationTest {
     /** Current schema version: every chain must end on it (was hard-coded 8 and went stale with 2.6.1's v9). */
-    private val LATEST = 17
+    private val LATEST = 18
     private val schemaDir = File("schemas/com.midroid.masarifi.data.AppDatabase")
 
     private fun createV1(file: File) = createFrom(file, 1)
@@ -272,7 +272,7 @@ class MigrationTest {
         val v6Tables = JSONObject(File(schemaDir, "6.json").readText()).getJSONObject("database").getJSONArray("entities").let { a -> (0 until a.length()).map { a.getJSONObject(it).getString("tableName") } }
         fun dump(d: android.database.sqlite.SQLiteDatabase): Map<String, List<String>> = v6Tables.associateWith { t ->
             d.rawQuery("SELECT * FROM `$t` ORDER BY rowid", null).use { c ->
-                buildList { while (c.moveToNext()) add((0 until c.columnCount).filter { c.getColumnName(it) !in setOf("parentId", "hidden", "deletedAt", "splitGroup", "tripId", "statementDay", "dueDay", "frozen") /* added later by v9 / v10 / v12 / v14 / v15 / v17 */ }.joinToString("|") { c.getColumnName(it) + "=" + c.getString(it) }) }
+                buildList { while (c.moveToNext()) add((0 until c.columnCount).filter { c.getColumnName(it) !in setOf("parentId", "hidden", "deletedAt", "splitGroup", "tripId", "statementDay", "dueDay", "frozen", "currency", "origCurrency", "origAmount", "fxRate") /* added later by v9 / v10 / v12 / v14 / v15 / v17 / v18 */ }.joinToString("|") { c.getColumnName(it) + "=" + c.getString(it) }) }
             }
         }
         val before = SQLiteDatabase.openDatabase(file.path, null, SQLiteDatabase.OPEN_READWRITE).use { d ->
@@ -325,7 +325,7 @@ class MigrationTest {
         val v7Tables = JSONObject(File(schemaDir, "7.json").readText()).getJSONObject("database").getJSONArray("entities").let { a -> (0 until a.length()).map { a.getJSONObject(it).getString("tableName") } }
         fun dump(d: SQLiteDatabase): Map<String, List<String>> = v7Tables.associateWith { t ->
             d.rawQuery("SELECT * FROM `$t` ORDER BY rowid", null).use { c ->
-                buildList { while (c.moveToNext()) add((0 until c.columnCount).filter { c.getColumnName(it) !in setOf("parentId", "hidden", "deletedAt", "splitGroup", "tripId", "statementDay", "dueDay", "frozen") /* added later by v9 / v10 / v12 / v14 / v15 / v17 */ }.joinToString("|") { c.getColumnName(it) + "=" + c.getString(it) }) }
+                buildList { while (c.moveToNext()) add((0 until c.columnCount).filter { c.getColumnName(it) !in setOf("parentId", "hidden", "deletedAt", "splitGroup", "tripId", "statementDay", "dueDay", "frozen", "currency", "origCurrency", "origAmount", "fxRate") /* added later by v9 / v10 / v12 / v14 / v15 / v17 / v18 */ }.joinToString("|") { c.getColumnName(it) + "=" + c.getString(it) }) }
             }
         }
         val before = SQLiteDatabase.openDatabase(file.path, null, SQLiteDatabase.OPEN_READWRITE).use { d ->
@@ -612,6 +612,34 @@ class MigrationTest {
             assertTrue(db.recurringDao().get(1)!!.frozen)
             db.recurringDao().update(rule.copy(frozen = false))
             assertFalse(db.recurringDao().get(1)!!.frozen)
+        } finally {
+            db.close()
+        }
+    }
+
+    /** Multi-currency (v17) → v18: additive account currency + original amount/currency/rate; existing rows stay. */
+    @Test fun migrate17To18AddsCurrencyFieldsAndKeepsRows() = runBlocking {
+        val ctx = ApplicationProvider.getApplicationContext<Context>()
+        val name = "migration-test-v17.db"
+        val file = ctx.getDatabasePath(name).apply { parentFile?.mkdirs(); delete() }
+        createFrom(file, 17)
+        val db = Room.databaseBuilder(ctx, AppDatabase::class.java, name).configure().allowMainThreadQueries().build()
+        try {
+            assertEquals(LATEST, db.openHelper.readableDatabase.version)
+            val txns = db.txnDao().all()
+            assertEquals(listOf(4300L, 1500L, 7000L), txns.map { it.amount })
+            assertTrue(txns.all { it.origCurrency == "" && it.origAmount == 0L && it.fxRate == 0.0 })
+            val account = db.accountDao().all().single()
+            assertEquals("", account.currency)
+            db.accountDao().update(account.copy(currency = "USD"))
+            assertEquals("USD", db.accountDao().all().single().currency)
+            val txn = txns.first()
+            db.txnDao().update(txn.copy(amount = 3850, origCurrency = "USD", origAmount = 10000, fxRate = 0.385))
+            val updated = db.txnDao().get(txn.id)!!
+            assertEquals(3850L, updated.amount)
+            assertEquals("USD", updated.origCurrency)
+            assertEquals(10000L, updated.origAmount)
+            assertEquals(0.385, updated.fxRate, 0.0)
         } finally {
             db.close()
         }
